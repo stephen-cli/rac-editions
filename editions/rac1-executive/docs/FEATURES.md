@@ -3559,8 +3559,8 @@ logic version, the weapon mode, the bonus check's planet and price, the
 check count, the item of each check, the checks collected (a bit each), the
 Gold Bolts received, the special items received, and the game's save
 checksum (memcard_Checksum) over all of that; anything else there reads as
-no record. The 2002 game loads such a save as a plain new game (its vanilla
-data is one), keeps the page across its own saves and sees no corruption,
+no record. The 2002 game loads such a save as a plain save (below, "A
+Randomizer save in the 2002 game"), keeps the page across its own saves and sees no corruption,
 since the file is the size it always is and the game's own records are
 untouched. The game's full save (memcard_MakeWholeSave: the pause menu's
 Save, the new game's first save) writes every page, the record's with them;
@@ -3570,6 +3570,26 @@ the current level's page only, so the Randomizer writes the record's page
 itself once the record changed (rz3, "The autosaves"). Its offset in the file, 8 + the game blob's size
 + 19 level blobs + the blob header + record 0xBB9's 12 bytes + 8, is
 computed from the tables (ee_rz_record_offset).
+
+**A Randomizer save in the 2002 game.** The game blob holds the state the
+player really has: the items received, the planets unlocked, the special
+items' flags (the collected view is off around every save, rz3). Which
+checks are collected is in the record alone. The 2002 game reads the blob as
+an ordinary game and judges every giver and mission by what is owned, as one
+byte means both "owned" and "this giver has given" there: a giver whose
+check gave another item offers its retail reward again (Al sells the
+Heli-Pack after his check gave something else), a giver whose retail reward
+came from another check stays away, and missions and characters follow
+story triggers reached in another order. Its Gold Bolt totals count the
+spots' flags, not the Gold Bolts received. The save survives the visit: the
+record's page is kept across the 2002 game's saves, and back in the edition
+whatever the 2002 game gave is kept while the checks stay as the record has
+them (a PDA bought from Steve there leaves Steve's check open). Showing every
+collected check as given to the 2002 game would mean giving it each such
+check's retail reward too, and rebuilding the real state from the record at
+every load in the edition; the save keeps the real state instead. Not yet
+run: the round trip (a Randomizer save saved in the 2002 game, then loaded
+in the edition).
 
 **The Seed line in a level (2026-10-25).** The pause menu's Save and Load
 pages (the executable's pages D_001D1948 and D_001D19D0, relinked into each
