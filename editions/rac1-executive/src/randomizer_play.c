@@ -76,7 +76,7 @@ typedef void (*DeleteFn)(Moby *);
 /* Helga on Kerwan and her lift (ee_rz_moby_update_c). */
 #define KERWAN          3
 #define HELGA_CLASS     890             /* QuestGiverUpdate, helga_update: Helga, who sells the Swingshot */
-#define LIFT_CLASS      0x3F4           /* RailLiftUpdate, update_rail_lift: the lift back to the ship */
+#define LIFT_CLASS      0x3F4           /* RailLiftUpdate, update_rail_lift: Helga's taxi */
 #define SWINGSHOT_ID    12
 
 typedef struct {                        /* helga_update's variables (Moby.pvars) */
@@ -85,7 +85,9 @@ typedef struct {                        /* helga_update's variables (Moby.pvars)
 } HelgaVars;
 
 typedef struct {                        /* update_rail_lift's (OpenRAC: RailLiftVars) */
-    u8 pad00[0x8C];
+    u8 pad00[0x7C];
+    s32 started;                        /* 0x7C: set once a ride starts; while clear the lift hides when it stops */
+    u8 pad80[0xC];
     s32 autostart;                      /* 0x8C: start without waiting for the trigger volume */
 } RailLiftVars;
 
@@ -832,15 +834,33 @@ static s32 class_listed(s32 L, s32 class_id)
     return 0;
 }
 
-/* Helga's purchase is the one place a check strands the player: her platform on Kerwan is left by the Swingshot she
- * sells, and the rail lift back to the ship, which she is linked to, only gets its trigger volume at the purchase
- * (and is started outright by her on a later visit, once the Swingshot is owned and she goes). With her check
- * giving something else, the lift is started outright at the purchase too. */
-static void start_helga_lift(s32 lift_index, s32 L)
+/* The rail lift Helga is linked to: the taxi between her platform on Kerwan and the course's first island. */
+static RailLiftVars *helga_lift(s32 lift_index, s32 L)
 {
-    Moby *lift = MOBY_TABLE(L) + lift_index;
-    if ((u16)lift->oclass == LIFT_CLASS) {
-        ((RailLiftVars *)lift->pvars)->autostart = 1;
+    Moby *lift;
+    if (lift_index < 0) {
+        return 0;
+    }
+    lift = MOBY_TABLE(L) + lift_index;
+    return (u16)lift->oclass == LIFT_CLASS ? (RailLiftVars *)lift->pvars : 0;
+}
+
+/* Helga's purchase is the one place a check strands the player: her platform is left by the Swingshot she sells.
+ * Her talk starts the taxi, which drives to her during the first meeting, but her offer's scene and the purchase
+ * clear its started flag for the Swingshot's exit (the taxi then waits for its trigger volume). A taxi cleared
+ * while parked hides; one cleared on its way arrives, and with the autostart, goes back to its far end and drives
+ * over again (a first meeting skipped early lets the offer come before the taxi). So while the Swingshot is not
+ * owned, a taxi that had started keeps its flag through her update, and one that never started is started outright
+ * at the purchase, as she does on a later visit once the Swingshot is owned and she goes. */
+static void keep_helga_lift(RailLiftVars *lift, s32 was_started)
+{
+    if (lift == 0 || item_available[SWINGSHOT_ID]) {
+        return;
+    }
+    if (was_started) {
+        lift->started = 1;
+    } else if (granted == rz_check_for_vanilla(RZ_SWINGSHOT)) {
+        lift->autostart = 1;
     }
 }
 
@@ -849,7 +869,8 @@ static void start_helga_lift(s32 lift_index, s32 L)
  * updates run under the collected view. */
 void ee_rz_moby_update_c(Moby *moby, UpdateFn update, s32 L)
 {
-    s32 helga_lift = -1;
+    RailLiftVars *lift = 0;
+    s32 lift_started = 0;
     if (L != active_level) {                /* an update before the level's init hook has run */
         read_record(L);
     }
@@ -874,7 +895,8 @@ void ee_rz_moby_update_c(Moby *moby, UpdateFn update, s32 L)
         return;
     }
     if (L == KERWAN && (u16)moby->oclass == HELGA_CLASS) {
-        helga_lift = ((HelgaVars *)moby->pvars)->lift;     /* read first: her update deletes her */
+        lift = helga_lift(((HelgaVars *)moby->pvars)->lift, L);    /* read first: her update deletes her */
+        lift_started = lift != 0 && lift->started;
     }
     ee_debug_rz_play[1]++;
     granted = -1;
@@ -886,9 +908,7 @@ void ee_rz_moby_update_c(Moby *moby, UpdateFn update, s32 L)
         g_hero.pending_item[2] = head_gear;
     }
     rz_world_after(moby, L);
-    if (helga_lift >= 0 && granted == rz_check_for_vanilla(RZ_SWINGSHOT) && !item_available[SWINGSHOT_ID]) {
-        start_helga_lift(helga_lift, L);
-    }
+    keep_helga_lift(lift, lift_started);
     granted = -1;
 }
 

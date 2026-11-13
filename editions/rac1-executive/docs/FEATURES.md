@@ -3904,19 +3904,27 @@ the orb icon 0x7536 and its 30 phases, the bar icon 0x7580); any other
 count is retail's. Seen in PCSX2 with the maximum forced to 7: four over
 three, the filled orbs bright.
 
-**Helga's lift.** Kerwan's Helga (QuestGiverUpdate, func_L03_002DBC38,
+**Helga's taxi.** Kerwan's Helga (QuestGiverUpdate, func_L03_002DBC38,
 class 890) sells the Swingshot on a platform the Swingshot leaves; a rail
-lift back to the ship (RailLiftUpdate, func_L03_002DE088, class 0x3F4) is
-linked to her and gets its trigger volume at the purchase, and on a later
-visit, once the Swingshot is owned and she deletes herself, she starts it
-outright (its pvars + 0x8C, autostart). With her check giving something
-else the player would be stranded (the owner's request, 2026-10-24): the
-moby update wrapper reads her link before her update (which deletes her)
-and, when that update collected the Swingshot's check and the Swingshot is
-still not owned, starts the lift outright as she does on the later visit.
-This never ran in the owner's play of the 2026-10-24 builds (the owner was
-stranded, and after dying bought her check again): the class test above
-read the wrong halfword, so Helga was never recognised as a giver.
+lift, the taxi between her platform and the course's first island
+(RailLiftUpdate, func_L03_002DE088, class 0x3F4), is linked to her. Her
+talk sets its autostart (pvars + 0x8C), so it drives to her during the
+first meeting; her offer's scene (dialogue entry 2, game mode 2) and the
+purchase clear its started flag (+ 0x7C) and give it its trigger volume
+for the Swingshot's exit; on a later visit, once the Swingshot is owned
+and she deletes herself, she starts it outright. A stopped lift whose
+started flag is clear hides, or, with autostart or the hero in its volume,
+goes back to its far end and drives over again. With her check giving
+something else the player would be stranded (the owner's request,
+2026-10-24), so the moby update wrapper reads her link and the taxi's
+started flag before her update (which deletes her) and, while the
+Swingshot is not owned, gives a taxi that had started its flag back, or
+starts one that never started outright when her update collected the
+Swingshot's check. Before the flag was kept, only the outright start was
+there: a taxi still on its way when the offer was bought (the first
+meeting skipped early) arrived, went back to its far end and drove over a
+second time (the owner's report, 2026-11-13; reproduced in PCSX2), and a
+parked one vanished during the purchase and came again from the far end.
 
 **The vendor's item display.** The cursor on an entry shows the item's
 model: Vendor_InitItemDisplay loads the item record's class through
