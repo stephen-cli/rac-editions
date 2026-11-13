@@ -4789,6 +4789,19 @@ weapons, the Taunter and the Drone Device play one. Every level with checks
 has a vendor. The other items, the hand-held gadgets among them, are taken
 at once.
 
+The find goes from play straight into the scene. Opening the menu is the
+shop's entrance: open_vendor_menu plays the vendor's greeting (Moby_PlaySound
+3 on the vendor moby), fades out (FadeToBlack(4), whose four frames are drawn
+and shown before it returns) and leaves the screen black (gFadeLvl 1); the
+exit then waits its 40 frames in that black, and load_scene_chunks_with_fade
+(func_L00_00245E98) fades out once more after reading the scene. For a find,
+those calls go through `ee_rz_vendor_sound_c` and `ee_rz_vendor_fade_c`
+(src/randomizer_world.c; call sites from tools/gen_randomizer.py), which
+skip them while the menu is open on the find's vendor moby; gFadeLvl
+(`LEVEL_DATA` `fade_level`) goes back to 0 and the exit starts at its last
+frame. The last frame of play holds while the scene streams from the disc,
+and the scene cuts in with its own sounds and music.
+
 **The galactic map** runs the level's moby updates too. With the stand-ins
 kept there, leaving Oltanis crashed the game on the map every time (an R5900
 jump to an address made of text), and the same flight without them did not;

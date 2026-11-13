@@ -82,6 +82,10 @@ ADDIU_A0_HOLOGRAM = 0x24840300          # addiu $a0, $a0, 0x300: the vendor's ho
 VEC_ADD = "func_001F9BD8"               # FastVecAdd(out, a, b)
 ADDU_A2_A2_MASK, ADDU_A2_A2 = 0xFFE0FFFF, 0x00C03021   # addu $a2, $a2, $rt: b is a table's entry
 MENU_UPDATE = "func_L00_0029D988"       # VendorMenuUpdate: msg_string for the selected item's slogan
+OPEN_VENDOR = "func_L00_0029BA20"       # open_vendor_menu: the vendor's greeting and fade to black
+LOAD_SCENE = "func_L00_00245E98"        # load_scene_chunks_with_fade: a fade to black once the scene is read
+FADE_TO_BLACK = "func_001F4E08"
+PLAY_SOUND = "func_0022ED80"            # Moby_PlaySound
 HEALTH_DRAW = "func_L00_0023A1A0"
 MISSION_UPDATE = "func_0020C7A0"        # Mission_UpdateObjectives: the shown planet's mission statuses (pause menu)
 MISSION_UPDATE_CALLS = 5                # EnterMenuMode, DrawMapScreen, MissionMenu_Init, LevelSelectMenu_Update,
@@ -95,8 +99,8 @@ UPDATE_CALL = 0x58                      # MobyUpdateLoop + 0x58: jalr $3, the mo
 LOAD_PASS = "func_L00_002657B8"          # MobyLoadTimeUpdatePass: every moby's update once at the level's load,
 LOAD_PASS_CALL = 0xC8                    # before the first MobyUpdateLoop, + 0xC8: jalr $3 as well
 JALR_V1 = 0x0060F809
-# Givers that set a flag or a planet rather than call GiveItem, the pickups that delete themselves
-# once their reward is owned, and the sequences that follow a pickup once its reward is owned: their
+# Givers that set a flag or a planet rather than call GiveItem, the pickups that delete themselves
+# once their reward is owned, and the sequences that follow a pickup once its reward is owned: their
 # classes get the view too.
 GIVER_FUNCTIONS = ("func_L00_002D7298",    # InfobotUpdate: deletes itself once its planet is unlocked
                    "func_L10_002E9718",    # NanotechVendorUpdate: the two upgrades' flags
@@ -261,6 +265,14 @@ def sites(lv: Level) -> dict:
             out["vendor_holo_add"] = [before[-1], after[0]]
     if len(out["vendor_holo_add"]) != 2:
         raise SystemExit(f"level {lv.level}: the hologram's offset additions were not found")
+    # a find's weapon demo opens the vendor's menu without its greeting and fades (src/randomizer_world.c)
+    out["vendor_fade"] = [a for name in (OPEN_VENDOR, LOAD_SCENE)
+                          for a in lv.calls(lv.place[FADE_TO_BLACK], lv.place[name], lv.place[name] + lv.sizes[name])]
+    out["vendor_sound"] = lv.calls(lv.place[PLAY_SOUND], lv.place[OPEN_VENDOR],
+                                   lv.place[OPEN_VENDOR] + lv.sizes[OPEN_VENDOR])
+    if len(out["vendor_fade"]) != 2 or len(out["vendor_sound"]) != 1:
+        raise SystemExit(f"level {lv.level}: open_vendor_menu's and load_scene_chunks_with_fade's FadeToBlack and "
+                         "Moby_PlaySound calls were not found once each")
     return out
 
 
@@ -302,6 +314,7 @@ def patches(level: int, at) -> list[tuple[int, int | None, int]]:
                        ("vendor_model", "ee_rz_vendor_model"), ("vendor_place", "ee_rz_vendor_place"),
                        ("vendor_slogan", "ee_rz_vendor_slogan"), ("vendor_holo", "ee_rz_vendor_holo"),
                        ("vendor_holo_add", "ee_rz_vendor_holo_add"),
+                       ("vendor_fade", "ee_rz_vendor_fade"), ("vendor_sound", "ee_rz_vendor_sound"),
                        ("mission_update", "ee_rz_mission_update"), ("map_icon", "ee_rz_map_icon")):
         for addr in found[kind]:
             out.append((addr, lv.word(addr), jal(modseg_symbol(f"{stub}_{level:02d}"))))

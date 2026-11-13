@@ -102,6 +102,9 @@ LEVEL_DATA = {
     # rz: the vendor's weapon demos (D_L00_001CA320 in level 0: per item id, the scene the exit plays, -1 none),
     # from start_vendor_exit_cutscene's lui/addiu
     "vendor_demos": ("func_L00_0029C070", 0x160, 0x16C),
+    # rz: the screen's fade (gFadeLvl, D_L00_0015F4FC in level 0: 0 clear .. 1 black), from open_vendor_menu's
+    # lui/swc1 that blacks it out
+    "fade_level": ("func_L00_0029BA20", 0x2A4, 0x2A8),
     # rz: the vendor hologram's per-item pose (D_L00_001C9C30 in level 0: 0x30 an item id, rot.x and rot.y at
     # +0x10), from VendorMenuUpdate's lui/addiu
     "vendor_holo_pose": ("func_L00_0029D988", 0x908, 0x914),

@@ -54,6 +54,8 @@ KINDS = [
     ("ee_rz_vendor_slogan", "ee_rz_vendor_slogan_c", ["j     {c}", "addiu $5, $0, {n}"]),
     ("ee_rz_vendor_holo", "ee_rz_vendor_holo_c", ["j     {c}", "addiu $5, $0, {n}"]),
     ("ee_rz_vendor_holo_add", "ee_rz_vendor_holo_add_c", ["j     {c}", "addiu $7, $0, {n}"]),
+    ("ee_rz_vendor_fade", "ee_rz_vendor_fade_c", ["j     {c}", "addiu $5, $0, {n}"]),
+    ("ee_rz_vendor_sound", "ee_rz_vendor_sound_c", ["j     {c}", "addiu $7, $0, {n}"]),
     # Mission_UpdateObjectives() takes no argument
     ("ee_rz_mission_update", "ee_rz_mission_update_c", ["j     {c}", "addiu $4, $0, {n}"]),
     ("ee_rz_map_icon", "ee_rz_map_icon_c", ["j     {c}", "addiu $6, $0, {n}"]),

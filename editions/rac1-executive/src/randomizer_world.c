@@ -823,17 +823,30 @@ static s32 pickup_touched(Moby *moby, const struct PickupSite *site)
  * there (the cliff at Eudora's Gold Bolt). Once play resumes, Ratchet goes back where he found the weapon if he
  * stood on ground there (a line STAGE_GROUND down from his feet hits), else onto the stage, facing as he did
  * (Hero_ResetToPosition, with the camera reset, as Kerwan's taxis put him at a stop): put back
- * in the air over that drop, he fell into the pit. The vendor moby is then deleted. */
+ * in the air over that drop, he fell into the pit. The vendor moby is then deleted.
+ *
+ * Straight from play into the scene. Opening the menu is a shop's entrance: open_vendor_menu plays the vendor's
+ * greeting (Moby_PlaySound 3 on the vendor moby), fades the screen out (FadeToBlack(4), which draws and shows its
+ * four frames before it returns) and leaves it black (gFadeLvl 1); the exit then waits its 40 frames in that black,
+ * and load_scene_chunks_with_fade fades out once more after reading the scene. For a find, the greeting and both
+ * fades are skipped (ee_rz_vendor_sound_c, ee_rz_vendor_fade_c: the calls in open_vendor_menu and
+ * load_scene_chunks_with_fade go through them), gFadeLvl goes back to 0 and the exit starts at its last frame, so
+ * the last frame of play holds while the scene streams and the scene cuts in with its own sound and music. */
 DECLARE_LVL(open_vendor_menu);       /* open_vendor_menu(vendor moby) */
 DECLARE_LVL(start_vendor_exit_cutscene);
 DECLARE_LVL(Hero_ResetToPosition);   /* Hero_ResetToPosition(position, rotation, state, reset camera) */
 DECLARE_LVL(coll_line);              /* coll_line(from, to, flags, moby to ignore, hit out): nonzero on a hit */
+DECLARE_LVL(FadeToBlack);            /* FadeToBlack(frames) */
+DECLARE_LVL(Moby_PlaySound);         /* Moby_PlaySound(sound, flags, moby): the voice, -1 none */
 DECLARE_LVL_DATA(camera_yaw);        /* player_camera + 0x158; its position is at + 0x140 */
 DECLARE_LVL_DATA(vendor_state);      /* the vendor's record (D_L00_001CA7C0 in level 0) */
 DECLARE_LVL_DATA(vendor_demos);      /* per item id, its demo scene, -1 none */
+DECLARE_LVL_DATA(fade_level);        /* gFadeLvl (D_L00_0015F4FC): 0 clear .. 1 black */
 typedef void (*OpenFn)(Moby *);
 typedef void (*ResetFn)(volatile void *, volatile void *, s32, s32);
 typedef s32 (*CollLineFn)(const f32 *, const f32 *, s32, void *, void *);
+typedef void (*FadeFn)(s32);
+typedef s32 (*SoundFn)(s32, s32, Moby *);
 
 #define VENDOR_CLASS        11
 #define HERO_STATE_IDLE     0
@@ -856,8 +869,10 @@ static const f32 DEMO_CAMERA_POINTS[][3] = {
 #define DEMO_CAMERA_POINT_COUNT ((s32)(sizeof(DEMO_CAMERA_POINTS) / sizeof(DEMO_CAMERA_POINTS[0])))
 #define VENDOR_MENU_STATE   0x0         /* the record: the menu's state, 2 its exit, */
 #define VENDOR_MENU_FRAMES  0x4         /*   the frames spent in it, */
+#define VENDOR_MOBY         0x1C        /*   the vendor moby the menu was opened on, */
 #define VENDOR_NOTED        0x48        /*   the item just bought (the demo's), -1 none */
 #define VENDOR_EXIT         2
+#define VENDOR_EXIT_DONE    0x1000      /* frames past the exit's 40 (scaled for PAL): its next update ends it */
 
 
 /* An item the vendor sells: the weapons and the Taunter, the Drone Device. The demo table's entries past the
@@ -1026,12 +1041,36 @@ static s32 start_weapon_demo(s32 item, const f32 *find, s32 L)
     place_demo_vendor(m, stage, facing, L);
     m->scale = 0.0f;
     LVL(L, func_L00_00251E30, BoundsFn)(m);
+    demo_vendor = m;                    /* before the opening, which asks demo_opening */
     LVL(L, open_vendor_menu, OpenFn)(m);
+    *LVL_DATA(L, fade_level, volatile f32 *) = 0.0f;
     *(volatile s32 *)(vendor_record + VENDOR_MENU_STATE) = VENDOR_EXIT;
-    *(volatile s32 *)(vendor_record + VENDOR_MENU_FRAMES) = 0;
+    *(volatile s32 *)(vendor_record + VENDOR_MENU_FRAMES) = VENDOR_EXIT_DONE;
     *(volatile s32 *)(vendor_record + VENDOR_NOTED) = id;
-    demo_vendor = m;
     return 1;
+}
+
+/* The vendor's menu in level L is open on the moby of a find's demo. */
+static s32 demo_opening(s32 L)
+{
+    return demo_vendor != 0 && *(Moby **)(LVL_DATA(L, vendor_state, u8 *) + VENDOR_MOBY) == demo_vendor;
+}
+
+/* FadeToBlack(FRAMES) in open_vendor_menu and load_scene_chunks_with_fade: none for a find's demo. */
+void ee_rz_vendor_fade_c(s32 frames, s32 L)
+{
+    if (!demo_opening(L)) {
+        LVL(L, FadeToBlack, FadeFn)(frames);
+    }
+}
+
+/* Moby_PlaySound(SOUND, FLAGS, MOBY) in open_vendor_menu, the vendor's greeting: none for a find's demo. */
+s32 ee_rz_vendor_sound_c(s32 sound, s32 flags, Moby *moby, s32 L)
+{
+    if (demo_opening(L)) {
+        return -1;
+    }
+    return LVL(L, Moby_PlaySound, SoundFn)(sound, flags, moby);
 }
 
 /* Each gameplay frame: once play has resumed after a demo, Ratchet back at the find and the vendor moby gone. */

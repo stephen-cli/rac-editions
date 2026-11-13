@@ -1471,6 +1471,160 @@ ee_rz_vendor_holo_add_17:
 ee_rz_vendor_holo_add_18:
     j     ee_rz_vendor_holo_add_c
     addiu $7, $0, 18
+.extern ee_rz_vendor_fade_c
+.globl ee_rz_vendor_fade_00
+ee_rz_vendor_fade_00:
+    j     ee_rz_vendor_fade_c
+    addiu $5, $0, 0
+.globl ee_rz_vendor_fade_01
+ee_rz_vendor_fade_01:
+    j     ee_rz_vendor_fade_c
+    addiu $5, $0, 1
+.globl ee_rz_vendor_fade_02
+ee_rz_vendor_fade_02:
+    j     ee_rz_vendor_fade_c
+    addiu $5, $0, 2
+.globl ee_rz_vendor_fade_03
+ee_rz_vendor_fade_03:
+    j     ee_rz_vendor_fade_c
+    addiu $5, $0, 3
+.globl ee_rz_vendor_fade_04
+ee_rz_vendor_fade_04:
+    j     ee_rz_vendor_fade_c
+    addiu $5, $0, 4
+.globl ee_rz_vendor_fade_05
+ee_rz_vendor_fade_05:
+    j     ee_rz_vendor_fade_c
+    addiu $5, $0, 5
+.globl ee_rz_vendor_fade_06
+ee_rz_vendor_fade_06:
+    j     ee_rz_vendor_fade_c
+    addiu $5, $0, 6
+.globl ee_rz_vendor_fade_07
+ee_rz_vendor_fade_07:
+    j     ee_rz_vendor_fade_c
+    addiu $5, $0, 7
+.globl ee_rz_vendor_fade_08
+ee_rz_vendor_fade_08:
+    j     ee_rz_vendor_fade_c
+    addiu $5, $0, 8
+.globl ee_rz_vendor_fade_09
+ee_rz_vendor_fade_09:
+    j     ee_rz_vendor_fade_c
+    addiu $5, $0, 9
+.globl ee_rz_vendor_fade_10
+ee_rz_vendor_fade_10:
+    j     ee_rz_vendor_fade_c
+    addiu $5, $0, 10
+.globl ee_rz_vendor_fade_11
+ee_rz_vendor_fade_11:
+    j     ee_rz_vendor_fade_c
+    addiu $5, $0, 11
+.globl ee_rz_vendor_fade_12
+ee_rz_vendor_fade_12:
+    j     ee_rz_vendor_fade_c
+    addiu $5, $0, 12
+.globl ee_rz_vendor_fade_13
+ee_rz_vendor_fade_13:
+    j     ee_rz_vendor_fade_c
+    addiu $5, $0, 13
+.globl ee_rz_vendor_fade_14
+ee_rz_vendor_fade_14:
+    j     ee_rz_vendor_fade_c
+    addiu $5, $0, 14
+.globl ee_rz_vendor_fade_15
+ee_rz_vendor_fade_15:
+    j     ee_rz_vendor_fade_c
+    addiu $5, $0, 15
+.globl ee_rz_vendor_fade_16
+ee_rz_vendor_fade_16:
+    j     ee_rz_vendor_fade_c
+    addiu $5, $0, 16
+.globl ee_rz_vendor_fade_17
+ee_rz_vendor_fade_17:
+    j     ee_rz_vendor_fade_c
+    addiu $5, $0, 17
+.globl ee_rz_vendor_fade_18
+ee_rz_vendor_fade_18:
+    j     ee_rz_vendor_fade_c
+    addiu $5, $0, 18
+.extern ee_rz_vendor_sound_c
+.globl ee_rz_vendor_sound_00
+ee_rz_vendor_sound_00:
+    j     ee_rz_vendor_sound_c
+    addiu $7, $0, 0
+.globl ee_rz_vendor_sound_01
+ee_rz_vendor_sound_01:
+    j     ee_rz_vendor_sound_c
+    addiu $7, $0, 1
+.globl ee_rz_vendor_sound_02
+ee_rz_vendor_sound_02:
+    j     ee_rz_vendor_sound_c
+    addiu $7, $0, 2
+.globl ee_rz_vendor_sound_03
+ee_rz_vendor_sound_03:
+    j     ee_rz_vendor_sound_c
+    addiu $7, $0, 3
+.globl ee_rz_vendor_sound_04
+ee_rz_vendor_sound_04:
+    j     ee_rz_vendor_sound_c
+    addiu $7, $0, 4
+.globl ee_rz_vendor_sound_05
+ee_rz_vendor_sound_05:
+    j     ee_rz_vendor_sound_c
+    addiu $7, $0, 5
+.globl ee_rz_vendor_sound_06
+ee_rz_vendor_sound_06:
+    j     ee_rz_vendor_sound_c
+    addiu $7, $0, 6
+.globl ee_rz_vendor_sound_07
+ee_rz_vendor_sound_07:
+    j     ee_rz_vendor_sound_c
+    addiu $7, $0, 7
+.globl ee_rz_vendor_sound_08
+ee_rz_vendor_sound_08:
+    j     ee_rz_vendor_sound_c
+    addiu $7, $0, 8
+.globl ee_rz_vendor_sound_09
+ee_rz_vendor_sound_09:
+    j     ee_rz_vendor_sound_c
+    addiu $7, $0, 9
+.globl ee_rz_vendor_sound_10
+ee_rz_vendor_sound_10:
+    j     ee_rz_vendor_sound_c
+    addiu $7, $0, 10
+.globl ee_rz_vendor_sound_11
+ee_rz_vendor_sound_11:
+    j     ee_rz_vendor_sound_c
+    addiu $7, $0, 11
+.globl ee_rz_vendor_sound_12
+ee_rz_vendor_sound_12:
+    j     ee_rz_vendor_sound_c
+    addiu $7, $0, 12
+.globl ee_rz_vendor_sound_13
+ee_rz_vendor_sound_13:
+    j     ee_rz_vendor_sound_c
+    addiu $7, $0, 13
+.globl ee_rz_vendor_sound_14
+ee_rz_vendor_sound_14:
+    j     ee_rz_vendor_sound_c
+    addiu $7, $0, 14
+.globl ee_rz_vendor_sound_15
+ee_rz_vendor_sound_15:
+    j     ee_rz_vendor_sound_c
+    addiu $7, $0, 15
+.globl ee_rz_vendor_sound_16
+ee_rz_vendor_sound_16:
+    j     ee_rz_vendor_sound_c
+    addiu $7, $0, 16
+.globl ee_rz_vendor_sound_17
+ee_rz_vendor_sound_17:
+    j     ee_rz_vendor_sound_c
+    addiu $7, $0, 17
+.globl ee_rz_vendor_sound_18
+ee_rz_vendor_sound_18:
+    j     ee_rz_vendor_sound_c
+    addiu $7, $0, 18
 .extern ee_rz_mission_update_c
 .globl ee_rz_mission_update_00
 ee_rz_mission_update_00:
