@@ -1,4 +1,4 @@
-/* x2: the Charge Boots dash, Going Commando's, on R&C1's double tap of R1.
+/* x2: the Charge Boots dash, Going Commando's, on a double tap of R1 (or R2, see PAD_CHARGE).
  *
  * R&C2 (SCUS_972.68, Oozla's program) has the Charge Boots as hero state
  * 0x7B. Its input handler ends with the very block R&C1's ends with for the
@@ -115,7 +115,11 @@ extern const u32 ee_charge_seq[];   /* R&C2's sequence 0x8B in R&C1's layout (bu
  * the position + 0.7 up; move_lock_timer is what STOP's jump and crouch tests wait out; ground_spring_velocity is
  * the hover spring's (the Thruster-Pack's too); rand_timer.range is the fidget timer's span. */
 #define hero_surface    g_hero.unk308       /* nonzero ends the dash, as R&C2's + 0x348 does */
-/* PAD_R1 (structs/pad.h) is the game's R1 bit: R1 in Classic, R2 in Future (src/control_layout.c) */
+/* The dash's buttons are crouch's, the game's R1 and R2 bits (structs/pad.h), as R&C1 tests them (0xA): the
+ * double tap and the hold take either. What reaches those bits follows the Controls page: Classic gives R1 and R2,
+ * except that with Strafing on, R2 strafes and src/strafe.c takes it out of the pad in play; Future gives the R1
+ * bit for physical R2 and never sets the R2 bit (src/control_layout.c). */
+#define PAD_CHARGE      (PAD_R1 | PAD_R2)
 #define ITEM_CHARGE_BOOTS 36
 
 #define STATE_LOOK      1
@@ -274,13 +278,13 @@ s32 ee_charge_trigger_c(s32 slot, u32 ra)
     mode = g_hero.state.control_mode;
     if (tap_window != 0
         && ((u32)mode < 2 || mode == 0xC || ((mode == 2 || mode == 4) && g_hero.grounded_frames != 0))
-        && (g_controller_state.held & PAD_R1) && (g_controller_state.pressed & PAD_R1)) {
+        && (g_controller_state.held & PAD_CHARGE) && (g_controller_state.pressed & PAD_CHARGE)) {
         if (set_state(L, STATE_CHARGE, 1)) {
             charge_enter(L);
             return 0;
         }
     }
-    if (g_controller_state.pressed & PAD_R1) {
+    if (g_controller_state.pressed & PAD_CHARGE) {
         tap_window = scale_frames(L, 30);
     }
     return 0;
@@ -289,7 +293,7 @@ s32 ee_charge_trigger_c(s32 slot, u32 ra)
 /* R&C2's state update (0x2C4BD8): 1 when the dash ended this frame. */
 static s32 charge_ends(s32 L)
 {
-    if (hero_surface != 0 || (!(g_controller_state.held & PAD_R1) && g_hero.state_timer >= scale_frames(L, 61))) {
+    if (hero_surface != 0 || (!(g_controller_state.held & PAD_CHARGE) && g_hero.state_timer >= scale_frames(L, 61))) {
         g_hero.move_lock_timer = scale_frames(L, 30);
         if (set_state(L, STATE_STOP, 0)) {
             LVL(L, set_hero_animation, SetAnim)(ANIM_SKID, 4, (f32)scale_frames(L, 11));

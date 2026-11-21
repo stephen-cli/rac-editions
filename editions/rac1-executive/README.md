@@ -10,8 +10,9 @@ holds only the edition's code, tools and notes, never game data.
 ### New features
 
 - **Charge Boots.** Going Commando's Charge Boots, model and all. Double-tap
-  R1 and keep holding it to charge: a fast dash with blue jets that smashes
-  crates and bonks off enemies and walls. Unlock them in Challenge Mode with
+  R1 or R2 (the crouch buttons; R2 only while it isn't strafing) and keep
+  holding it to charge: a fast dash with blue jets that smashes crates and
+  bonks off enemies and walls. Unlock them in Challenge Mode with
   a new cheat: crouch for a second, back flip, back flip, Comet-Strike,
   Hyper-Strike, Hyper-Strike. Switch them on or off in Goodies → Cheats.
 - **Strafing on L2 and R2.** Hold either trigger and Ratchet keeps facing

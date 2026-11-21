@@ -1491,6 +1491,18 @@ stick; letting go of R1 skids to STOP; running into a railing bonks
 Thruster-Pack hover as in retail. Not tested in game: hitting an enemy
 with the charge.
 
+**R2 too (2026-11-21).** Retail crouches on R1 or R2 (bits 0xA), and so
+does everything built on crouch, but the dash took R&C2's R1-only test, so
+in Classic with Strafing off R2's double tap did nothing. The double tap
+and the hold now test the game's R1 and R2 bits, crouch's buttons
+(`PAD_CHARGE`, src/charge_dash.c). What reaches those bits already follows
+the Controls page: with Strafing on, src/strafe.c takes R2 out of the pad
+in play, and Future gives the R1 bit for physical R2 and never sets the R2
+bit. Tested in PCSX2 on a Challenge Mode save (Novalis; the cheat byte
+written over PINE, the boots worn through the boots slot's pending item):
+Classic, Strafing off: R1 and R2 both dash; Classic, Strafing on: R1
+dashes, R2 strafes; Future: R2 dashes, R1 does not.
+
 ## x2: the Charge Boots cheat, the pause freeze and Veldin 1 (2026-10-18) — verified in PCSX2, awaiting owner test
 
 **The pause freeze (owner's report).** Pausing mid-dash froze the game when

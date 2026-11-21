@@ -25,13 +25,12 @@
  * (+ 0x1A8) and the ring of the last 30 pressed words (+ 0x1E0) that
  * pad_pressed_within searches. In the game's bit layout L2
  * is 0x1, R2 0x2, R1 0x8 and Circle 0x20, and:
- *   - crouch, the crouch jumps, Comet-Strike, the ledge drop and the
- *     Hydro-Pack's jets all test R1 or R2 (0xA): retail already crouches on
- *     R2 too;
+ *   - crouch, the crouch jumps, Comet-Strike, the ledge drop, the
+ *     Hydro-Pack's jets and the edition's Charge Boots dash all test R1 or
+ *     R2 (0xA): retail already crouches on R2 too;
  *   - the Thruster-Pack's hover (entered and left by a double tap at the end
  *     of Hero_TryLaunchGadget, process_hero_equipped_item_input, and in the hero update's
- *     state 0x81 case) and the edition's Charge Boots dash test R1 (0x8)
- *     alone;
+ *     state 0x81 case) tests R1 (0x8) alone;
  *   - every weapon and gadget tests the hero's item button mask (hero +
  *     0x10A0, set to 0x20 by spawn_hero_item_mobies; 0x80 for the wrench), and a
  *     few test 0x20 directly (the throwing gloves, the Visibomb's detonation,
