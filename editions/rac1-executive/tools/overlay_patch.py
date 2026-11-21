@@ -469,7 +469,10 @@ def health_backing(at):
 # through a saved register that now held particle data (PCSX2 "jump to unaligned
 # address 0x4F00xFFF", a freeze on the console; 2026-10-25, from a savestate of the
 # hang). The allocator's three constants become EFFECT_RECORDS, which keeps the
-# same headroom as retail; a burst past that many effects loses its latest sparks.
+# same headroom as retail on Blarg Station, the tightest level. It is the floor: once
+# a level has placed its pool, src/effect_pool.c raises the limit in the level's code
+# to what fits STACK_ROOM (src/modseg.h, 32 KB) below the top of RAM, up to retail's 0x800, because the
+# Pyrocitor's flame is effect records too and cut out where 0x400 filled up.
 EFFECT_RECORDS_RETAIL = 0x800
 EFFECT_RECORDS = 0x400
 EFFECT_POOL_SITES = (

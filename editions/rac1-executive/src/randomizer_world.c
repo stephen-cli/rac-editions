@@ -227,10 +227,12 @@ static s32 class_in_memory(s32 class_id, s32 L)
  * when Ratchet takes it in hand or the vendor shows it, points the class's resource slot at it and maps its
  * materials onto textures the level keeps resident (so a model costs no texture memory). A stand-in needs its own
  * copy, which no later load overwrites. The free RAM for it is above the effect pool, the last block of the level's
- * allocations, which runs up toward the stack at the top of RAM: the edition's pool searches only its first 0x400
- * records (tools/overlay_patch.py effect_pool), and retail leaves 48 KB between its full pool and the top of RAM, so
- * everything from record 0x400 to STACK_ROOM below the top is unused. On most levels that is several hundred KB; on
- * Blarg Station some 34 KB. A model goes there through LoadMobyClassResources itself, its fifth buffer table entry
+ * allocations, which runs up toward the stack at the top of RAM: the edition's pool holds as many records as end
+ * STACK_ROOM below the top, up to retail's 0x800, less the room the level's stand-ins need (src/effect_pool.c,
+ * ee_rz_model_room), so everything from the pool's end to STACK_ROOM below the top is unused. On most levels that is
+ * a few hundred KB. On Blarg Station it depends on progress (the level loader leaves out finished missions' mobys):
+ * on a first visit no model fits above 0x400 records, on a return every one does and the pool ends lower for it. A
+ * model goes there through LoadMobyClassResources itself, its fifth buffer table entry
  * (the decode buffers' base) pointed at the free RAM for the call; its state (the entry last unpacked, which it
  * skips unpacking again, and the buffer it used) is put back after. The class's slot is pointed at the copy again
  * every frame its stand-in is carried: the vendor, showing that weapon, points it at its own buffer. A model with
@@ -249,9 +251,6 @@ extern const u16 ee_rz_gadget_classes[];        /* the gadget directory's classe
 extern const u32 ee_rz_gadget_sizes[];          /*   and their sizes unpacked */
 
 #define EFFECT_RECORD_SIZE  0x40
-#define EFFECT_RECORDS_USED 0x400               /* tools/overlay_patch.py EFFECT_RECORDS */
-#define RAM_END             0x02000000
-#define STACK_ROOM          0x10000             /* left below the top of RAM: more than retail's 48 KB */
 #define DECODE_BASE         4                   /* the level buffer table's entry: the decode buffers' base */
 #define GADGET_MODELS       6
 
@@ -306,7 +305,7 @@ static s32 gadget_ready(s32 class_id, s32 L)
         if (pool == 0) {
             return 0;
         }
-        free_ram = (pool + EFFECT_RECORDS_USED * EFFECT_RECORD_SIZE + 0xF) & ~0xFu;
+        free_ram = (pool + ee_effect_pool(L) * EFFECT_RECORD_SIZE + 0xF) & ~0xFu;
     }
     if (unpacked_count == GADGET_MODELS || free_ram + size > RAM_END - STACK_ROOM) {
         return 0;
@@ -793,6 +792,62 @@ static s32 pickup_touched(Moby *moby, const struct PickupSite *site)
         return 0;
     }
     return dx * dx + dy * dy < r * r && dz < PICKUP_HEIGHT && -dz < PICKUP_HEIGHT && g_hero.health.hp > 0;
+}
+
+/* --- the room the models need ---------------------------------------------------------------------------------
+ *
+ * The effect pool takes the RAM up to STACK_ROOM below the top where it can (src/effect_pool.c), and the gadget models
+ * go above its end, so on a return to a finished Blarg Station a full pool left them 83 KB, less than the two largest
+ * (91 KB). The
+ * pool asks here first, at the level's load, how much the level's stand-ins unpack, and ends that much lower: the
+ * gadget-directory classes of the items at the level's hosts (its Gold Bolt spots, its pickup, the infobots it holds),
+ * each once. The answer counts collected checks too, so it is the same all visit: the pool's limit is written once a
+ * level load, and a limit raised later would put records over models in use. */
+static void add_room(s32 check, s32 own_item, u16 *classes, s32 *count, u32 *room)
+{
+    s32 item = check >= 0 ? ee_rz_layout_item(check) : -1;
+    s32 i;
+    u16 class_id;
+    if (item == own_item || item <= 0 || item >= RZ_ITEM_KINDS || is_infobot(item) || MODELS[item].source != GADGET) {
+        return;
+    }
+    class_id = MODELS[item].class_id;
+    for (i = 0; i < *count; i++) {
+        if (classes[i] == class_id) {
+            return;
+        }
+    }
+    if (*count < GADGET_MODELS) {
+        classes[(*count)++] = class_id;
+        *room += (gadget_size(class_id) + 0xF) & ~0xFu;
+    }
+}
+
+u32 ee_rz_model_room(s32 L)
+{
+    u16 classes[GADGET_MODELS];
+    s32 count = 0, spot, planet;
+    u32 room = 0, i;
+    if (!rz_play_active()) {
+        return 0;
+    }
+    for (spot = 0; spot < GOLD_SPOTS; spot++) {
+        add_room(rz_check_for_bolt(L, spot), RZ_GOLD_BOLT, classes, &count, &room);
+    }
+    for (i = 0; i < PICKUP_SITES; i++) {
+        if (PICKUPS[i].level == L) {
+            add_room(rz_check_for_vanilla(PICKUPS[i].item), PICKUPS[i].item, classes, &count, &room);
+        }
+    }
+    for (planet = 1; planet <= 18; planet++) {
+        s32 infobot = RZ_INFOBOT_NOVALIS + planet - 1;
+        s32 check = rz_check_for_vanilla(infobot);
+        const struct RzCheck *row = rz_check(check);
+        if (row != 0 && row->planet == L) {
+            add_room(check, infobot, classes, &count, &room);
+        }
+    }
+    return room ? room + 0x10 : 0;                  /* and the first model's alignment */
 }
 
 /* --- the vendor's weapon demo ---------------------------------------------------------------------------------

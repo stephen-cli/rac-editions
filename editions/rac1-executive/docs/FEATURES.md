@@ -4232,6 +4232,41 @@ every core, has no obvious source: the class blob is 46 KB and its texture
 16 KB. The level-data growth is the kind of change to check for again:
 anything that enlarges a level's resident data moves this pool.
 
+**The Pyrocitor's cut-out (2026-11-21).** The Pyrocitor's flame is effect
+records too (type 0xC, spawn_spinning_and_fading_effect_particle), and its
+damage is collected from them (update_pyrocitor_flame_effect_slots): with
+the pool full, create_part2 returns 0, no flame is made and nothing is hit
+while the button is held. Measured on Novalis (Challenge Mode save): the
+level keeps about 600 records alive by itself, and holding fire took the
+count to about 1,000 within two seconds, against a limit of 1,024. Most
+levels have room for a full retail pool, so the limit is now each level's
+own (src/effect_pool.c): once the level has placed its pool, the three
+constants in its program become the most records that end STACK_ROOM
+(32 KB) below the top of RAM, up to retail's 0x800, never below the 0x400
+on the disc. The 32 KB is the game's own top-of-RAM layout: its startup
+code (crt0, func_0012D868) gives the main thread a fixed 16 KB stack at
+0x1FFC000 and a 16 KB heap below it. Measured in PCSX2 from savestates, the
+stack's deepest use was 16,284 bytes, at boot; Pyrocitor fire, combat, the
+pause menu, a card save and the Batalia and Blarg Station loads stayed above
+it, and the heap stayed all zeros. The unused heap is the margin. The
+level's allocator (func_L00_002422D8) reserves the full 0x20000 bytes for
+the pool either way, so the records only use RAM the pool always held. The
+instructions are written once per level load, with the data cache written
+back and the instruction cache cleared after. On Novalis the limit became
+0x800, with about 500 KB left to the top of RAM, and the Pyrocitor fired
+through a full hold. The Randomizer's gadget models go above the pool's
+end, so at the level's load the pool first leaves out the room the
+level's stand-ins need (ee_rz_model_room), where that keeps it at 0x400
+or more. Where the pool starts depends on the save's progress: the level
+loader leaves out the placed mobys of finished missions and of enemies
+killed for good, and everything after them moves down. Blarg Station on a
+first visit places 719 mobys and its pool starts at 0x1FE4AC0, 79 KB
+below the 32 KB reserve: 1,232 records at most, and with 0x400 records
+13.6 KB above them, less than any model (the smallest 24 KB), so its
+stand-ins show the chicken. A finished Blarg Station places 541 and its
+pool starts at 0x1FC3540, with 215 KB to the reserve: every model fits,
+and the pool takes the rest.
+
 ## rz: the Randomizer's Starting Planet (2026-10-25) — confirmed working
 
 **What it does.** The Randomizer page gets a third row, Options, under
@@ -4703,11 +4738,11 @@ copy of the class. The gadget directory is the core index's {count, offset}
 at +0x80, entries {core offset, class id, compressed size, 0}; the 21
 classes unpack to 0x5D50-0x16340 bytes (tools/gen_randomizer.py measures
 them from the disc). The copy goes into the free RAM above the effect pool:
-the pool is the last of the level's allocations, the edition's searches
-only its first 0x400 records of 0x40 bytes, and retail leaves 48 KB between
-a full pool and the top of RAM, so from record 0x400 to 64 KB below the top
-nothing is used (several hundred KB on most levels, some 34 KB on Blarg
-Station). The pool's start is a word every level program reads from $gp in
+the pool is the last of the level's allocations, and the edition's holds as
+many records of 0x40 bytes as end 32 KB below the top of RAM, up to 0x800
+(src/effect_pool.c), so from the pool's end to 32 KB below the top nothing
+is used (several hundred KB on most levels; on Blarg Station, nothing a
+model fits in on a first visit; see the Pyrocitor's cut-out). The pool's start is a word every level program reads from $gp in
 create_part2 (func_L00_00268760), 0x1601EC or 0x16022C. LoadMobyClassResources
 itself unpacks it, with its decode buffers' base (the fifth entry of the
 level's buffer table) pointed there for the call and its cache of the entry

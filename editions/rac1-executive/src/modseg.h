@@ -142,6 +142,18 @@ typedef struct {
  * HelpDesk lines (src/helpdesk_voices.c) and the strafing help (src/strafe_help.c). */
 void ee_helpdesk_voices(s32 level);
 void ee_strafe_help_frame(s32 level);
+/* Each frame of a level's program, from the same pad hook: the effect pool's limit raised to what fits below the
+ * stack (src/effect_pool.c). Returns the limit in force, in records. */
+s32 ee_effect_pool(s32 level);
+/* The bytes the Randomizer's stand-ins in LEVEL unpack above the effect pool, the same all visit; 0 for a save that
+ * is not a Randomizer save (src/randomizer_world.c). The pool ends that much lower where it can. */
+u32 ee_rz_model_room(s32 level);
+/* The top of RAM nothing of the edition may use. The game's startup code (crt0, func_0012D868) gives the main thread
+ * a fixed 16 KB stack, 0x1FFC000 to the top, and a 16 KB heap below it that the game never touches; measured in
+ * PCSX2, the stack's deepest use is 16,284 bytes, at boot, and play, menus, a card save and level loads stay above
+ * it. The unused heap is the margin. The effect pool and the Randomizer's gadget models stay below this. */
+#define RAM_END             0x02000000
+#define STACK_ROOM          0x8000
 /* x5: the strafing help, shown once per save: bit 0 of a byte in the saved
  * statistics block's spare bytes (after the control layout), 0 in a retail
  * save and after the new-game reset. */
