@@ -5253,3 +5253,168 @@ name is "Inforobot", "Grindboots" in German labels, Spanish labels written in
 Italian), so the name shows there: 18 texts. Hiding them needs per-language
 spellings cut from the player's disc, a new kind of step in the installer's
 word recipe (installer/core/src/fill.c).
+
+## rz: a weapon's demo faces the most room around Ratchet (2026-11-13) — built; tested in PCSX2
+
+`stage_facing` took the first of its 16 facings whose eight camera-path lines
+hit nothing, and drew those lines from the find's height. A find floats over
+its floor (Eudora's Gold Bolt by the ship 2.7 units over a slope), while the
+scene plays on the floor, so lines drawn over a rising slope came out clear
+and the scene's camera went into the hill; and a facing clear to 4.6 units
+can still put the camera in a tree's leaves, which have no collision for
+`coll_line` to hit.
+
+The demo now faces the most room. A line straight down from the find finds
+the floor (`floor_below`), and one `coll_line` per facing, 1.6 units over
+that floor, measures how far the level lets it go, up to 12 units: the point
+hit is in coll_line's result record (`LEVEL_DATA` `coll_hit`,
+coll_hit_result + 0x20, from coll_line's own lui/addiu). The stage faces the
+middle of the widest run of neighbouring facings open to 12 units; where none
+is (a find in a pit or on a narrow ledge), the middle of the widest run open
+to 4.6 units, the camera's own reach; of runs as wide, the one nearest the
+play camera's side. The facing picked is then checked along the camera's whole
+path with the eight lines as before; if blocked, the 4.6-unit pick is tried,
+and failing both the facing that reaches farthest is taken. That is 17 lines
+plus 8 per check, against up to 128 before. `ee_debug_rz_reach` holds the
+last demo's 16 reaches and the rule that picked its facing, for PINE.
+
+Tested in PCSX2 with the Blaster at Eudora's Gold Bolt by the ship (Ratchet
+on the open slope, the ship behind him) and Oltanis's Gold Bolt on the ledge
+under the Magneboot path's ice (open sky and the towers behind him).
+
+## The Monsterpedia (2026-11-14) — built; tested in PCSX2 on the Goodies page; of its move to Help (2026-11-21) the row, its picture and the page's opening are
+
+**What the player gets.** The pause menu's Help, which every game has from its start, lists "Monsterpedia"
+first, above Help Log, with no condition, so the page can be read in a first playthrough. The page shows one enemy in six
+boxes: the title; the enemy's Health, Armor and Toughness bars, its size, its home planet and how many have
+been killed; its picture; its name; its description, which scrolls round and round when it is longer than the box, starting half the box down; and the
+buttons, Circle and Cross for the previous and next enemy, Triangle to leave. Only enemies killed at least once
+are listed, in the table's order, as Going Commando skips an entry whose count is zero; with none the description
+box reads "No enemies defeated yet." Nineteen entries so far: Horny Toad, Electroid, Birdbot, Peckbot, Sandshark,
+Sandshark Nest, Constructo Bot, Robomutt, Sentry Robomutt, Blarg Commander, Blarg Heli-Commander, Mine Layer,
+Blarg Generator, Blarg Trooper, Sawbot, Axebot, Big Axebot, Dark Gadge-Bot and Ultra Supreme Executive Chairman Drek-Mech (the last two without pictures
+yet). English only.
+
+**The entries.** `text/monsterpedia.tsv` holds a row per entry: its slot, name, the moby classes that count
+for it (up to four, as in Going Commando's table), size, home planet, the three bars (0-100), its picture's file
+and its text. A slot is the entry's kill count in the save and is never reused. `tools/gen_monsterpedia.py`
+makes the disc file `monsterpedia.bin` (an index of 16-byte records and strings, then a 256 x 256, 256-colour
+picture per entry, each from a sector boundary, in the layout load_texture_file reads the menus' streamed
+images) and `build/modseg/gen_monsterpedia.c` (the class table and the sector counts). A picture is a PNG with a
+transparent background in `art/monsterpedia/` (up to 512 pixels on its longer side, which keeps each file under the game-data check's 256 KiB). The tool trims its
+transparent border and fits it whole into the picture box's inside, proportions kept and centred, so a tall
+picture has space at its sides and a wide one above and below. The box keeps 14 of the menu's pixels clear on
+each side (`PICTURE_MARGIN`), and a menu pixel is 7/6 as wide as it is tall on the screen (512 x 448 fills a
+4:3 picture), so the inside is 1.28 times as wide as it is tall (`PICTURE_ASPECT`); the fitted picture is
+stored stretched over the square texture and the page draws the texture over the whole inside. Colours are
+reduced by median cut. An entry without a picture gets a placeholder card, and the tool names it.
+
+**Counting.** Every enemy's death passes through SetDeathBits(moby, flags, path) (`func_L00_002584A8`), which
+records a placed moby as killed and drops its bolts. It begins with a debug print of the moby's class, save id
+and bolt value through STUB_printf (`func_001E9730`), which does nothing in a retail build; that call, at + 0x4C
+(`EE_SITE_DEATH_REPORT`), goes to `ee_monsterpedia_kill` (feature `monsterpedia` of `tools/overlay_patch.py`, 19
+words). It comes before SetDeathBits returns early for a moby the level did not place, so spawned enemies count.
+The hook needs no level, so it is entered directly, without a trampoline. A class in the table adds one to its
+entry's count, a u16 that stops at 9999. Kills count in every playthrough, the first included. This is a new call-site patch, one of the mechanisms AGENTS.md lists as debt.
+
+**Where the counts are saved.** In the save's twentieth level page (`EE_KILLS_PAGE`, page offset 0x704, 126
+slots), which goes to the card with every full save and, after a kill, with the game's next autosave, like the
+bolt multiplier's death counts. A new game starts them at zero with the rest of the page, and so does Challenge
+Mode, whose carry-over resets the level pages: each playthrough fills the page again, as in Going Commando.
+
+**Drek's fight.** Neither Drek's mech (class 1422) nor the gadgebots it launches (class 1906) die through
+SetDeathBits, so each is counted where its own update decides the death, on level 18 only. The mech's update
+(drek_final_boss_robot_update, `func_L18_002F4050`) starts the cutscene of its fall with StartCutscene(3) in its
+state 0x1B, once per win, and then hands the arena back for the slam on the Deplanetizer's lock: that call, at
++ 0x2D74 (`EE_SITE_DREK_FALLEN`), goes to `ee_monsterpedia_drek_fallen`, so the entry is on the page while the
+player still stands in the arena. A gadgebot's hit handling (update_gadgebot_damage_target_and_glow,
+`func_L18_002FD5C0`) picks one of its two deaths with random_integer_below(2) once a hit takes its health to
+zero: that call, at + 0x210 (`EE_SITE_GADGEBOT_DEATH`), goes to `ee_monsterpedia_gadgebot_death`. A gadgebot
+that falls off the arena without being hit is not counted. Going back in time after the win
+(process_global_state_flags, `func_002232E0`) restores the whole game state from the menu system's snapshot,
+made before the fight, with memcard_RestoreGame, and saves it; every level page comes back with it. That call,
+at + 0xCC (`EE_SITE_TIME_WARP`), goes to `ee_monsterpedia_time_warp`, which keeps the kill counts across the
+restore, so the mech's and the gadgebots' entries stay. These are three new call-site patches, one of the
+mechanisms AGENTS.md lists as debt. Not yet tested in the game.
+
+**The file on the disc.** The mod segment has no room for pictures (about 2.8 KB is left under its limit with
+this feature in), so the page's data is a file of the edition's own. The installer puts it in the sectors after
+the boot executable's, which follow the retail disc's, and writes its first sector into the segment's
+`ee_monsterpedia_sector` (edition.json's `monsterpedia_word`); the HelpDesk lines follow it. `tools/install.py`
+and the installer core (`installer/core/src/build.c`, both its one-pass and its copy-and-patch routes) place it
+the same way. The payload carries `monsterpedia.bin`.
+
+**The row.** The Help page (`D_001CFC18`) is a title, a description label, a streamed picture of the selected
+row, a text list and the button box. The list's rows (`D_001CFD60`: Help Log, Controls, Moves, Weapons, Gadgets)
+are five rows and their terminator with nothing spare, and the label reads its text ids from a table beside it
+(`D_001CFDA8`), by the selected row. The game builds the menu's 14 panels after the pause menu opens. So the
+first frame the front page
+draws (`ee_rz_pause_row_c`, the hook the save pages' name box already uses) points the list and the label at
+copies in the segment that hold one more row, first, and then the game's. The picture box streams the picture
+numbered like the selected row from a table of {sector, sectors}, the disc's `help_ss` entries
+(update_menu_resource_stream), so it is pointed at a copy of that table with the Monsterpedia's picture first.
+That picture is `art/monsterpedia/help_row.png`, which the generator stores after the entries' pictures in
+`monsterpedia.bin`: cut to the box's proportions and reduced to 147 x 133, the part of a texture the box draws
+(the game's Help pictures' size), in the top left of a 256 x 256 texture. The game's Help pictures are
+compressed on the disc and the box's flag 0x20 says so: a read lands at its buffer's end and is decompressed to
+the start when it ends. The Monsterpedia's picture is stored as it is drawn, so the box's update
+(`image_update`) runs each step with the flag as the picture that step concerns needs it: the one whose read
+the box waits for, otherwise the selected row's. The
+page's six boxes morph from where the Help page leaves its panels, and Triangle goes back to Help.
+
+**The page.** A page is 14 panels (mobys of class 0x472, each playing the page's sequence for it) and a box
+(MenuScreen) per panel in use; draw_pause_menu_pages gives each box a render target of its own, calls its draw
+in the box's coordinates and copies the result onto the panel. The page's six sequences are built as the title
+screen's Goodies pages build theirs (`build_morph`, src/goodies.c): each morphs from where the Goodies page
+leaves that panel to its place here, in sequence ids no page of the game plays (139-141, 183, 184, 174), kept in
+six copies of the sequence store that the title's pages and the name box's fit never take (`ee_pause_panel`).
+The menu's screen is 512 x 448 with the sequences' origin at its centre; a unit across is 1/49.7 of a pixel and
+a unit up 1/42.7 (measured on the Goodies page's boxes), which places the boxes from the mock-up's pixels. The
+title is a copy of the Goodies title label; the rest are drawn with the menus' routines: FontPrintLarge,
+FontPrintSmall, FontPrintCenter and FontPrintCenterLarge, font_print_window_regular for the wrapped and clipped
+description (measured first; a longer one scrolls as the menus' labels do, draw_menu_label: 3/16 of a pixel a
+frame from half the box down, followed by itself after three lines' gap), draw_hud_rect_blended
+for the bars in the Sound page's slider colours, and load_texture_file with DrawTexturedQuad for the picture.
+
+**Reading the disc.** The page's enter takes two of the menu's stream buffers, one for the index and one for
+the picture shown, and its leave gives them back (the Goodies picture releases its two as it leaves). The reads
+are start_audio_stream_read's, one at a time while cd_read_active is clear, as the streamed pictures do them.
+
+**Tested in PCSX2** (a copy of a card with Challenge Mode saves; slot 4 loaded on Aridia). Sandsharks and a
+Constructo Bot killed with the wrench and a weapon counted 2 and 1. Goodies lists the row last, with its
+description and an empty picture box; the page opens with the six boxes as in the mock-up, in 16:9 and in 4:3,
+and closes with Triangle, Start and back through Goodies. With no kills the page shows the empty message. The
+game saved from the pause menu and loaded again brings the counts back (the count was cleared in RAM in
+between). With counts for two more entries written into RAM, Circle and Cross step through three entries both
+ways and each picture is read as its entry shows. The title screen's Goodies pages still build (25 of the 30
+shared sequence copies in use). The installer core's one-pass image has the Python installer's SHA-256.
+
+The seven pictures, measured in 16:9 screenshots against their sources (width over height of what each shows):
+on-screen over source is 1.00 to 1.02 for all seven (it was 1.19 with the texture drawn as a square of menu
+pixels).
+
+With the row under Cheats (2026-11-21): the rows on both sides show their own pictures and descriptions, a
+locked row shows the locked picture, Cheats and Cinematics open their pages, and a six-line description
+scrolls through its end into its next round.
+
+The six entries added 2026-11-21, on a Challenge Mode save flown to each planet: kills counted for Robomutts
+(573), Blarg Commanders (574) and a Mine Layer (578) on Kerwan, Blarg Generators (1885) on Gaspar and Sentry
+Robomutts (1382) on Drek's Fleet; the six pages show their pictures, names and texts. No Heli-Commander
+(631, 326, 233) or class 455 was alive where the levels start, so their kills are not seen to count yet.
+
+In Help (2026-11-21, a save on Quartu with no kills): the row is first, with its description and its picture;
+the five rows of the game show their own pictures after it, also when the selection moves on before a picture
+has finished loading; Cross opens the page, which shows the empty message, and Triangle comes back to Help with
+the row's picture again.
+
+The four entries added 2026-11-22 (Blarg Trooper, Sawbot, Axebot, Big Axebot), on a save loaded into each
+planet: kills counted for Blarg Troopers (427), Sawbots (340), Axebots (563) and Big Axebots (217) on Eudora, a
+Blarg Bombthrower (333) on Batalia and Blarg Troopers (294) on Hoven, the last two in the Blarg Trooper's
+entry; the four pages show their pictures, names and texts. The Hoven count rose by 8 while three troopers were
+attacked in turn among 23, so one count per kill is not confirmed there.
+
+**Not tested.** The pictures' proportions in 4:3, the Challenge Mode
+carry-over of the counts, a retail game loading a save with counts, the installer core's copy-and-patch route,
+the PS3 builder and the console. The kills of Horny Toads, Electroids, Birdbots, Peckbots and Sandshark Nests
+have not been seen to count: about twenty enemy updates call the bolt drop without SetDeathBits, and any of
+these that does needs its own check.

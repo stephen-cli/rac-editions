@@ -194,6 +194,30 @@ def bolt_multiplier(at):
     ]
 
 
+def monsterpedia(at):
+    """The Monsterpedia's kill counts (src/monsterpedia.c).
+
+    SetDeathBits begins with a debug print of the dying moby (its class, save id and bolt value) through
+    STUB_printf, which does nothing in a retail build. The call goes to ee_monsterpedia_kill, which takes the
+    class from the print's arguments. It needs no level, so the call goes straight to the C function.
+    Level 18 adds the three calls of Drek's fight."""
+    death = at("func_L00_002584A8") + site_offset("EE_SITE_DEATH_REPORT")
+    patches = [(death, jal(at("func_001E9730")), jal(modseg_symbol("ee_monsterpedia_kill")))]
+    if at.level == 18:
+        # Drek's fight: the mech and its gadgebots do not die through SetDeathBits, and going back in time
+        # after the win restores the state saved before the fight. Each call goes to a function that counts
+        # or keeps the counts and then makes the call.
+        patches += [
+            (at("func_L18_002F4050") + site_offset("EE_SITE_DREK_FALLEN"), jal(at("func_L00_00299B68")),
+             jal(modseg_symbol("ee_monsterpedia_drek_fallen"))),
+            (at("func_L18_002FD5C0") + site_offset("EE_SITE_GADGEBOT_DEATH"), jal(at("func_002140B0")),
+             jal(modseg_symbol("ee_monsterpedia_gadgebot_death"))),
+            (at("func_002232E0") + site_offset("EE_SITE_TIME_WARP"), jal(at("func_00209CE8")),
+             jal(modseg_symbol("ee_monsterpedia_time_warp"))),
+        ]
+    return patches
+
+
 def quick_select_pause(at):
     """q3: pause while quick select is open, with a toggle under Options
     (src/quick_select_pause.c). The frame's HudUpdate call goes to the hook
@@ -979,6 +1003,7 @@ FEATURES = {
     "effect_pool": effect_pool,
     "cutscene_skip": cutscene_skip,
     "vendor_ammo": vendor_ammo,
+    "monsterpedia": monsterpedia,
 }
 DEFAULT_FEATURES = [
     "edition_text",
@@ -1009,6 +1034,7 @@ DEFAULT_FEATURES = [
     "effect_pool",
     "cutscene_skip",
     "vendor_ammo",
+    "monsterpedia",
 ]
 
 

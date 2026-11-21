@@ -88,6 +88,9 @@ extern u8 memcard_game_data_buffer[];           /* memcard_PrepData's output: th
 extern u8 memcard_level_data_buffer[];          /* and a level page's */
 extern volatile s32 mode_freeze_flags;          /* bit 2 a new game being started, bit 4 a load */
 
+/* The disc: nonzero while a read started with start_audio_stream_read runs (the fifth word of cd_read_state). */
+extern volatile s16 cd_read_active[];
+
 /* Sound: the mixer's six group levels are 0x48 into the voice pool's record. */
 extern u8 voice_pool[];
 

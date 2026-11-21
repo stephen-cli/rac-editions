@@ -56,6 +56,10 @@ holds only the edition's code, tools and notes, never game data.
   far more in Challenge Mode and in Randomizer saves, so hunting them down
   is a real way to save up for the RYNO and the Gold Weapons, rather than
   farming bolts.
+- **Monsterpedia.** Going Commando's enemy encyclopedia, in the pause menu's
+  Help: every enemy you have defeated, with its strengths, its home planet,
+  how many you have killed and a few words about it. Kills are counted from
+  your first playthrough on.
 - **Commercials.** The three TV ads from the American release, in Goodies.
   They unlock with all ten Gold Weapons, along with the 'Making Of' video.
 - **GADGETRON.** Kalebo III's rotating sign reads GADGETRON, as in the

@@ -98,6 +98,7 @@ def build(openrac: Path) -> None:
     run(py, HERE / "gen_charge.py", *o)
     run(py, HERE / "gen_qs.py", *o)
     run(py, HERE / "gen_enemy_ids.py", *o)
+    run(py, HERE / "gen_monsterpedia.py")
     run(py, COMMON / "rac2_anim.py", *o, "emit", "0x8B", "--name", "ee_charge_seq", "-o", modseg / "gen_anim_charge.c")
     run(py, HERE / "gen_hud.py", *o)
     run(py, HERE / "gen_glyphs.py", *o)
@@ -220,6 +221,8 @@ def main() -> int:
         "discs": {name: iso_image.sha256(path) for name, path in discs.items()},
         "modseg_base": base,
         "features_word": syms["ee_features"][0] - base,       # src/features.c: the switches that are in
+        # src/monsterpedia.c: where the installer writes the first sector of monsterpedia.bin
+        "monsterpedia_word": syms["ee_monsterpedia_sector"][0] - base,
         **payload.edition_options(),
     }
     (out / "edition.json").write_text(json.dumps(edition, indent=2) + "\n")
@@ -229,6 +232,7 @@ def main() -> int:
     (out / "exe.tsv").write_text("".join(f"{off:X}\t{word:08X}\n" for off, word in exe))
     shutil.copyfile(ROOT / "build/overlay.tsv", out / "overlay.tsv")
     shutil.copyfile(ROOT / "audio/helpdesk.json", out / "helpdesk.json")
+    shutil.copyfile(ROOT / "build/monsterpedia/monsterpedia.bin", out / "monsterpedia.bin")
     print(f"wrote {out}: {len(hole_list)} holes, {len(exe)} executable words")
     if args.zip:
         archive = shutil.make_archive(str(out.parent / ZIP_NAME.removesuffix(".zip")), "zip", out)

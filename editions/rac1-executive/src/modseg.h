@@ -238,7 +238,8 @@ void ee_add_bolts(s32 count, s32 level);   /* src/bolt_multiplier.c: bolts added
  *   0x000-0x1FF  the Randomizer's record (rz2, src/randomizer_save.c; EE_RZ_RECORD_SIZE bytes used)
  *   0x200-0x6FF  x1: the enemies' death counts, a nibble per enemy tools/gen_enemy_ids.py lists (2,279 of 2,560)
  *   0x700-0x701  x1: the multiplier (0 for x1) and the kills since its last step
- *   0x702-0x7FF  free
+ *   0x702-0x703  free
+ *   0x704-0x7FF  the Monsterpedia's kill counts, a u16 per entry slot (src/monsterpedia.c; 126 slots)
  * Retail's autosaves write the game blob and the current level's page only, so the edition writes this page
  * itself (src/randomizer_save.c): at once for the Randomizer's record, with the game's next autosave for x1's
  * data. */
@@ -359,5 +360,33 @@ void ee_rz_frame(s32 L);
  * pad hook. */
 void ee_rz_any_frame(s32 L);
 void ee_rz_pause_open(s32 L);                               /* the pause menu opening in a level (src/goodies.c) */
+
+/* The Monsterpedia (src/monsterpedia.c): a page of the pause menu's Help listing the enemies defeated. Its
+ * kill counts are saved in the twentieth level page (EE_PAGE19), a u16 per entry slot; an entry's slot is fixed
+ * for good in text/monsterpedia.tsv, so the counts keep their meaning as entries are added. */
+#define EE_KILLS_PAGE       (EE_PAGE19 + 0x704)
+#define EE_KILLS_SLOTS      126
+#define EE_KILLS_BYTES      (2 * EE_KILLS_SLOTS)
+#define EE_SITE_DEATH_REPORT 0x4C   /* SetDeathBits + 0x4C: jal STUB_printf(format, class, save id, bolts, ...) */
+#define EE_SITE_DREK_FALLEN  0x2D74 /* drek_final_boss_robot_update + 0x2D74: jal StartCutscene(3), the mech's fall */
+#define EE_SITE_GADGEBOT_DEATH 0x210 /* update_gadgebot_damage_target_and_glow + 0x210: jal random_integer_below(2) */
+#define EE_SITE_TIME_WARP    0xCC   /* process_global_state_flags + 0xCC: jal memcard_RestoreGame(the snapshot) */
+#define EE_TEXT_MONSTERPEDIA        0x5427  /* "Monsterpedia": the Help row and the page's title */
+#define EE_TEXT_MONSTERPEDIA_INFO   0x5428  /* the Help page's description of the row */
+#define EE_TEXT_MP_HEALTH           0x5429  /* "Health"; + 1 "Armor"; + 2 "Toughness" */
+#define EE_TEXT_MP_SIZE             0x542C  /* "Size:" */
+#define EE_TEXT_MP_PLANET           0x542D  /* "Home Planet:" */
+#define EE_TEXT_MP_KILLED_ONE       0x542E  /* "enemy killed" */
+#define EE_TEXT_MP_KILLED           0x542F  /* "enemies killed" */
+#define EE_TEXT_MP_PREVIOUS         0x5430  /* "[circle] Previous" */
+#define EE_TEXT_MP_NEXT             0x5431  /* "[cross] Next" */
+#define EE_TEXT_MP_NONE             0x5432  /* "No enemies defeated yet." */
+void ee_monsterpedia_pause_open(s32 level);     /* the pause menu opening in a level, after ee_rz_pause_open */
+void ee_monsterpedia_pause_frame(s32 level);    /* each frame its front page shows: the row, once the panels exist */
+/* A program's copy of the executable's data at ADDRESS: the menus' pages and boxes (src/goodies.c). */
+u32 ee_exe_data(s32 level, u32 address);
+/* A box of one of the edition's own pause pages, as a panel sequence (src/goodies.c). */
+#define EE_PAUSE_PANELS     6
+s32 ee_pause_panel(s32 level, s32 slot, s32 id, s32 from_id, s32 shape_id, const s16 *place);
 
 #endif

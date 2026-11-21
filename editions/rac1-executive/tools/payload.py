@@ -25,6 +25,8 @@ the installer runs:
                  offset, new word
   helpdesk.json  the edition's HelpDesk lines as cut lists of the disc's
                  own lines (audio/helpdesk.json, tools/gen_helpdesk.py)
+  monsterpedia.bin  the Monsterpedia's file (tools/gen_monsterpedia.py): its entries' text, bars and
+                 pictures, which the installer puts on the disc after the boot executable
   switches.json  per feature a player may leave out (SWITCHES below), the
                  segment bytes a build without it writes over the build's
                  (offset, hex): without strafing, the Controls page's rows
@@ -32,6 +34,8 @@ the installer runs:
 
 edition.json's features_word is ee_features' offset in the segment
 (src/features.c): the installer writes there the bits of the features in.
+Its monsterpedia_word is ee_monsterpedia_sector's (src/monsterpedia.c): the
+installer writes there the first sector it gave monsterpedia.bin.
 
 The holes, by the disc their bytes come from:
   rac2   Going Commando's animations in R&C1's layout (common/rac2_anim.py):

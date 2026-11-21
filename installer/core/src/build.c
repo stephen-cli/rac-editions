@@ -444,10 +444,11 @@ static void patch_step_progress(Job *job, const char *stage, uint64_t done, uint
 static void patch_step_log(Job *job, const char *text);
 
 /* OUTPUT made in one pass from the base disc BASE (its path), with the executable EXE (EXE_SIZE bytes, named
-   EXE_NAME on the disc) and CHANGES (the overlay words, which the stream adds to); its SHA-256 into HEX. */
+   EXE_NAME on the disc), the edition's file EXTRA (EXTRA_SIZE bytes) in the sectors after the executable's, and
+   CHANGES (the overlay words, which the stream adds to); its SHA-256 into HEX. */
 static bool stream_image(const BuildFacts *facts, const char *base, const char *output, const char *exe_name,
-                         const uint8_t *exe, size_t exe_size, Changes *changes, Job *job, char hex[65],
-                         InstallError *error)
+                         const uint8_t *exe, size_t exe_size, const uint8_t *extra, size_t extra_size,
+                         Changes *changes, Job *job, char hex[65], InstallError *error)
 {
     FILE *source = file_open(base, "rb");
     if (source == NULL) {
@@ -479,7 +480,13 @@ static bool stream_image(const BuildFacts *facts, const char *base, const char *
         change(changes, entry.record_offset + 10, field, sizeof field, true);
     }
 
-    /* the levels' plan and the HelpDesk lines, with their places after the executable */
+    /* the edition's file follows an executable in new sectors: the mod segment was told so */
+    uint32_t extra_sectors = (uint32_t)((extra_size + ISO_SECTOR - 1) / ISO_SECTOR);
+    if (made && exe_sectors == 0) {
+        made = install_fail(error, "internal", "%s was not moved to new sectors", exe_name);
+    }
+
+    /* the levels' plan and the HelpDesk lines, with their places after the executable and the file */
     job_progress(job, "patch", 0, PATCH_TOTAL);
     size_t sign_size = 0;
     uint8_t *sign = made ? make_sign(base, &sign_size, error) : NULL;
@@ -502,7 +509,7 @@ static bool stream_image(const BuildFacts *facts, const char *base, const char *
         free(recipes);
     }
     if (made) {
-        line_sectors = helpdesk_place(&lines, retail + exe_sectors);
+        line_sectors = helpdesk_place(&lines, retail + exe_sectors + extra_sectors);
         for (size_t i = 0; i < lines.count; i++) {
             uint8_t word[4];
             write_u32_le(word, lines.lines[i].sector);
@@ -510,8 +517,8 @@ static bool stream_image(const BuildFacts *facts, const char *base, const char *
         }
         job_progress(job, "patch", PATCH_TOTAL, PATCH_TOTAL);
     }
-    bool grew = exe_sectors > 0 || line_sectors > 0;
-    uint32_t sectors = retail + exe_sectors + line_sectors + (grew ? ISO_TAIL_SECTORS : 0);
+    bool grew = exe_sectors > 0 || extra_sectors > 0 || line_sectors > 0;
+    uint32_t sectors = retail + exe_sectors + extra_sectors + line_sectors + (grew ? ISO_TAIL_SECTORS : 0);
     if (made && grew) {
         uint8_t field[8];
         write_u32_both(field, sectors);
@@ -579,6 +586,10 @@ static bool stream_image(const BuildFacts *facts, const char *base, const char *
     if (made && exe_sectors > 0) {
         made = stream_put(&stream, exe, exe_size, error) &&
                stream_zeros(&stream, (uint64_t)exe_sectors * ISO_SECTOR - exe_size, chunk, ISO_SECTOR, error);
+    }
+    if (made && extra_sectors > 0) {
+        made = stream_put(&stream, extra, extra_size, error) &&
+               stream_zeros(&stream, (uint64_t)extra_sectors * ISO_SECTOR - extra_size, chunk, ISO_SECTOR, error);
     }
     for (size_t i = 0; made && i < lines.count; i++) {
         made = stream_put(&stream, lines.lines[i].vag, lines.lines[i].size, error);
@@ -685,27 +696,50 @@ static bool install(const Payload *payload, HashCache *cache, const Json *discs,
     char exe_name[40];
     uint8_t *original = NULL;
     size_t original_size = 0;
+    uint32_t base_sectors = 0;
     if (disc_kind(base, &kind) && kind.is_ps2_disc) {
         snprintf(exe_name, sizeof exe_name, "%s;1", kind.boot_file);
         FILE *disc = file_open(base, "rb");
         original = disc != NULL ? iso_read_file(disc, exe_name, &original_size) : NULL;
         if (disc != NULL) {
+            base_sectors = (uint32_t)(file_size(disc) / ISO_SECTOR);
             fclose(disc);
         }
     }
+    uint32_t modseg_base = (uint32_t)json_get_integer(edition, "modseg_base", 0);
     size_t exe_size = 0;
     uint8_t *exe = original != NULL
-                       ? elf_add_segment(original, original_size,
-                                         (uint32_t)json_get_integer(edition, "modseg_base", 0), segment, segment_size,
-                                         &exe_size)
+                       ? elf_add_segment(original, original_size, modseg_base, segment, segment_size, &exe_size)
                        : NULL;
+
+    /* The Monsterpedia's file (src/monsterpedia.c) goes in the sectors after the executable's, which follow the
+       base disc's; the segment's monsterpedia_word is told its first sector. The executable's length does not
+       depend on the segment's bytes, so the executable is made again with the word in. */
+    size_t monsterpedia_size = 0;
+    uint8_t *monsterpedia = (uint8_t *)payload_file(payload, "monsterpedia.bin", &monsterpedia_size);
+    int64_t monsterpedia_word = json_get_integer(edition, "monsterpedia_word", -1);
+    uint32_t monsterpedia_sector = base_sectors + (uint32_t)((exe_size + ISO_SECTOR - 1) / ISO_SECTOR);
+    if (exe != NULL && monsterpedia != NULL && monsterpedia_word >= 0 &&
+        (uint64_t)monsterpedia_word + 4 <= segment_size) {
+        write_u32_le(segment + monsterpedia_word, monsterpedia_sector);
+        free(exe);
+        exe = elf_add_segment(original, original_size, modseg_base, segment, segment_size, &exe_size);
+    } else if (exe != NULL) {
+        free(exe);
+        free(original);
+        free(segment);
+        free(monsterpedia);
+        return install_fail(error, "internal", "the payload's monsterpedia.bin or its word cannot be read");
+    }
     free(original);
     free(segment);
     if (exe == NULL) {
+        free(monsterpedia);
         return install_fail(error, "internal", "the boot executable of %s cannot take the mod segment", base);
     }
     if (!converted(&converting, error)) {
         free(exe);
+        free(monsterpedia);
         return false;
     }
     size_t tsv_size = 0;
@@ -752,10 +786,12 @@ static bool install(const Payload *payload, HashCache *cache, const Json *discs,
             const char *lines[256];
             left_out_lines(switches, off, lines);
             BuildFacts facts = {payload, discs, off, lines};
-            made = stream_image(&facts, base, output, exe_name, exe, exe_size, &changes, job, streamed_hex, error);
+            made = stream_image(&facts, base, output, exe_name, exe, exe_size, monsterpedia, monsterpedia_size,
+                                &changes, job, streamed_hex, error);
         }
         free(changes.items);
         free(exe);
+        free(monsterpedia);
         return made;
     }
 
@@ -772,6 +808,9 @@ static bool install(const Payload *payload, HashCache *cache, const Json *discs,
         made = write_failed(error, output, errno);
     } else if (made) {
         bool replaced = iso_image_replace_file(&image, exe_name, exe, exe_size);
+        if (replaced && iso_image_append(&image, monsterpedia, monsterpedia_size) != monsterpedia_sector) {
+            made = install_fail(error, "internal", "the Monsterpedia's file is not where the mod segment looks for it");
+        }
         char *overlay_words = payload_file(payload, "overlay.tsv", &tsv_size);
         size_t words = 0;
         made = overlay_words != NULL || install_fail(error, "internal", "the payload's overlay.tsv cannot be read");
@@ -804,6 +843,7 @@ static bool install(const Payload *payload, HashCache *cache, const Json *discs,
         }
     }
     free(exe);
+    free(monsterpedia);
     return made;
 }
 

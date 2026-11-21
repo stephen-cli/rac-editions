@@ -30,7 +30,8 @@ In order: the discs are checked by hash; the image is a copy of the PAL disc;
 the mod segment gets its holes filled from the discs and is added to the
 player's boot executable as a second loadable segment, with the
 executable's own changed words, and the executable goes in new sectors at
-the end of the image; the level programs' changed words are written in
+the end of the image, followed by the Monsterpedia's file, whose first
+sector the segment is told; the level programs' changed words are written in
 place; then the levels' data archives get the classes the edition adds
 (the Charge Boots, Kalebo III's sign, the infobot and the one-planet items)
 and the seed glyphs in their fonts, and the edition's HelpDesk lines are
@@ -419,7 +420,14 @@ def install(pay: Path, discs: dict, options: dict, output: Path, tools: dict, jo
         for at, blob in switch_data.get(name, []):
             seg[at:at + len(blob) // 2] = bytes.fromhex(blob)
     with rac1.open("rb") as f:
-        exe = bytearray(iso_image.add_segment(iso_image.read_file(f, EXE_NAME), edition["modseg_base"], bytes(seg)))
+        retail_exe = iso_image.read_file(f, EXE_NAME)
+    # The Monsterpedia's file follows the executable in the image's new sectors; the segment learns its first
+    # sector. The executable's length does not depend on the segment's bytes, so it is known beforehand.
+    monsterpedia = (pay / "monsterpedia.bin").read_bytes()
+    exe_sectors = -(-len(iso_image.add_segment(retail_exe, edition["modseg_base"], bytes(seg))) // iso_image.SECTOR)
+    monsterpedia_sector = rac1.stat().st_size // iso_image.SECTOR + exe_sectors
+    struct.pack_into("<I", seg, edition["monsterpedia_word"], monsterpedia_sector)
+    exe = bytearray(iso_image.add_segment(retail_exe, edition["modseg_base"], bytes(seg)))
     step()
     for off_text, word in tsv(pay / "exe.tsv"):
         struct.pack_into("<I", exe, int(off_text, 16), int(word, 16))
@@ -431,6 +439,8 @@ def install(pay: Path, discs: dict, options: dict, output: Path, tools: dict, jo
         copy_file(rac1, output, job)
         image = iso_image.Image(output)
         image.replace_file(EXE_NAME, bytes(exe))
+        if image.append(monsterpedia) != monsterpedia_sector:
+            raise InstallError("internal", "the Monsterpedia's file is not where the mod segment looks for it")
         words = [w for w in tsv(pay / "overlay.tsv") if w[0] not in left_out_words]
         for _feature, off_text, word in words:
             image.write_word(int(off_text, 16), int(word, 16))

@@ -133,6 +133,7 @@ extern void sce_gs_sync_v(s32);                                           /* the
 #define ROW_FIRST_PANEL 2           /* New Game, Load Game, Options: panels 2-4 */
 #define SEQ_ROW         218         /* the sequence id the row's panel plays, which no page plays */
 #define SEQ_COPIES      36          /* the row's, the rows' 3, the opened pages' 8, the Goodies pages' 13, the confirm page's picture */
+#define SEQ_SHARED      (SEQ_COPIES - EE_PAUSE_PANELS)  /* the copies the pages here share; the rest are a pause page's own */
 #define SEQ_FRAMES      8
 #define FRAME_QWC       8
 #define FRAME_RECORDS_MAX 8
@@ -902,7 +903,7 @@ static s32 copy_sequence(s32 id, u32 base, const s16 *delta, const s16 *fixed, s
     s32 frames = SEQ_FRAME_COUNT(base);
     s32 span = taper && frames > 1 ? frames - 1 : 1;
     s32 f, k, axis, centre = 0, half_move = 0, corners = 0, still = 1;
-    if (installed == SEQ_COPIES || frames == 0 || frames > SEQ_FRAMES) {
+    if (installed == SEQ_SHARED || frames == 0 || frames > SEQ_FRAMES) {
         return 0;
     }
     if (frames > 1 && FRAME_COUNT(SEQ_FRAME(base, frames - 1)) == records) {
@@ -1128,22 +1129,22 @@ static void layout_records(u32 frame, Layout layout, s16 *out)
     }
 }
 
-/* Sequence ID becomes a box going from FROM to TO the way the Options
- * page's sub-pages change their boxes (Language, Video: Video Options'
- * prompt box, retail sequence 195, shrinks and grows back in place): its
- * corners shrink to about a fifth of FROM's size, then grow to TO's, while
- * the centre moves from one to the other. The template's frames give the
- * timing: the size at each frame against its first (shrinking) or last
- * (growing). 0 if the template is not as expected. */
-static s32 morph_sequence(s32 id, Layout from, Layout to)
+/* Copy COPY of the store becomes a box going from FROM to TO the way the
+ * Options page's sub-pages change their boxes (Language, Video: Video
+ * Options' prompt box, retail sequence 195, the TEMPLATE, shrinks and grows
+ * back in place): its corners shrink to about a fifth of FROM's size, then
+ * grow to TO's, while the centre moves from one to the other. The
+ * template's frames give the timing: the size at each frame against its
+ * first (shrinking) or last (growing). 0 if the template is not as
+ * expected. */
+static s32 build_morph(s32 copy_index, u32 template, Layout from, Layout to)
 {
-    u32 template = retail_sequence(VIDEO_PAGE->moby_anims[ROW_FIRST_PANEL + 2]);
-    u32 *seq = seq_store[installed];
+    u32 *seq = seq_store[copy_index];
     f32 *sphere = (f32 *)seq;
     Layout t0, tf;
     s32 frames = SEQ_FRAME_COUNT(template);
     s32 f, k, axis, smallest = 0, size0, size_last, grow;
-    if (installed == SEQ_COPIES || frames < 2 || frames > SEQ_FRAMES
+    if (frames < 2 || frames > SEQ_FRAMES
         || !frame_layout(SEQ_FRAME(template, 0), t0) || !frame_layout(SEQ_FRAME(template, frames - 1), tf)) {
         return 0;
     }
@@ -1179,7 +1180,7 @@ static s32 morph_sequence(s32 id, Layout from, Layout to)
     sphere[3] += (f32)grow;
     for (f = 0; f < frames; f++) {
         u32 *frame = (u32 *)SEQ_FRAME(template, f);
-        u32 *copy = frame_store[installed][f];
+        u32 *copy = frame_store[copy_index][f];
         Layout now;
         s16 *rec;
         if (FRAME_QWC_OF(frame) > FRAME_QWC || !frame_layout((u32)frame, now)) {
@@ -1203,7 +1204,17 @@ static s32 morph_sequence(s32 id, Layout from, Layout to)
         }
         seq[0x1C / 4 + f] = (u32)copy;
     }
-    return point_sequence(id, (u32)seq);
+    return 1;
+}
+
+/* Sequence ID becomes such a box, in the next shared copy. */
+static s32 morph_sequence(s32 id, Layout from, Layout to)
+{
+    u32 template = retail_sequence(VIDEO_PAGE->moby_anims[ROW_FIRST_PANEL + 2]);
+    if (installed == SEQ_SHARED || !build_morph(installed, template, from, to)) {
+        return 0;
+    }
+    return point_sequence(id, (u32)seq_store[installed]);
 }
 
 /* A layout with its corners' half height set to HALF. */
@@ -1985,10 +1996,12 @@ static void pause_name_fit(s32 L)
     }
 }
 
-/* The front page's first row's draw in level L (src/rz_hooks.s stubs): the name panel fit, then retail's. */
+/* The front page's first row's draw in level L (src/rz_hooks.s stubs): the name panel fit and the Monsterpedia's
+ * row (src/monsterpedia.c), then retail's. */
 s32 ee_rz_pause_row_c(MenuScreen *row, s32 L)
 {
     pause_name_fit(L);
+    ee_monsterpedia_pause_frame(L);
     return retail_row_draw[L](row);
 }
 
@@ -2010,6 +2023,66 @@ void ee_rz_pause_open(s32 L)
     EXE_SCREEN(L, NAME_BOX)->draw = (ScreenFn)ee_rz_name_draw_table[L];
     install_glyph_metrics(L);
     pause_name_fit(L);
+}
+
+/* --- Boxes for the edition's own pause pages ----------------------------------------------------------------- */
+
+u32 ee_exe_data(s32 L, u32 address)
+{
+    return exe_data(L, address);
+}
+
+/* Level L's panel sequence ID becomes a box that morphs, as the Options page's sub-pages' boxes do (build_morph),
+ * from where sequence FROM_ID rests to PLACE: its centre across and up, its half width and half height, in the
+ * sequences' units, at the depth and with the corner order of sequence SHAPE_ID at rest. It is built in the
+ * page's own copy SLOT (0 to EE_PAUSE_PANELS - 1), which the pages above never take, so the name panel's fit
+ * leaves it alone; ID is one no page of the game plays. A level loaded again brings fresh class data: the box is
+ * built again whenever the table does not point at it. 0 if the class is not as expected. */
+s32 ee_pause_panel(s32 L, s32 slot, s32 id, s32 from_id, s32 shape_id, const s16 *place)
+{
+    const Moby *panel;
+    const MobyClass *pclass;
+    const MenuPage *video;
+    u32 *table;
+    Layout from, to;
+    s32 copy_index = SEQ_SHARED + slot;
+    s32 template_id, k;
+    if (L >= LEVEL_PROGRAMS || slot < 0 || slot >= EE_PAUSE_PANELS) {
+        return 0;
+    }
+    panel = *(Moby **)exe_data(L, (u32)&TITLE_PANELS[PANEL_ROW]);
+    video = (const MenuPage *)exe_data(L, (u32)VIDEO_PAGE);
+    template_id = video->moby_anims[ROW_FIRST_PANEL + 2];
+    if (panel == 0 || (pclass = panel->pclass) == 0 || pclass->seq_count <= id || pclass->seq_count <= from_id
+        || pclass->seq_count <= shape_id || pclass->seq_count <= template_id) {
+        return 0;
+    }
+    table = (u32 *)pclass->seqs;
+    if (table[id] == (u32)seq_store[copy_index]) {
+        return 1;
+    }
+    if (!frame_layout(SEQ_FRAME(table[shape_id], SEQ_FRAME_COUNT(table[shape_id]) - 1), to)) {
+        return 0;
+    }
+    to[0][1] = place[0];
+    to[0][2] = place[1];
+    for (k = 1; k < JOINTS; k++) {
+        to[k][1] = to[k][1] < 0 ? -place[2] : place[2];
+        to[k][2] = to[k][2] < 0 ? -place[3] : place[3];
+    }
+    if (!frame_layout(SEQ_FRAME(table[from_id], SEQ_FRAME_COUNT(table[from_id]) - 1), from)) {
+        s32 axis;
+        for (k = 0; k < JOINTS; k++) {              /* a parked panel: the box shrinks and grows in its own place */
+            for (axis = 0; axis < 3; axis++) {
+                from[k][axis] = to[k][axis];
+            }
+        }
+    }
+    if (!build_morph(copy_index, table[template_id], from, to)) {
+        return 0;
+    }
+    table[id] = (u32)seq_store[copy_index];
+    return 1;
 }
 
 /* The save pages' widgets, in this program's data: the two slot lists' draw
