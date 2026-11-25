@@ -5290,9 +5290,11 @@ boxes: the title; the enemy's Health, Armor and Toughness bars, its size, its ho
 been killed; its picture; its name; its description, which scrolls round and round when it is longer than the box, starting half the box down; and the
 buttons, Circle and Cross for the previous and next enemy, Triangle to leave. Only enemies killed at least once
 are listed, in the table's order, as Going Commando skips an entry whose count is zero; with none the description
-box reads "No enemies defeated yet." Nineteen entries so far: Horny Toad, Electroid, Birdbot, Peckbot, Sandshark,
+box reads "No enemies defeated yet." Thirty entries so far: Horny Toad, Electroid, Birdbot, Peckbot, Sandshark,
 Sandshark Nest, Constructo Bot, Robomutt, Sentry Robomutt, Blarg Commander, Blarg Heli-Commander, Mine Layer,
-Blarg Generator, Blarg Trooper, Sawbot, Axebot, Big Axebot, Dark Gadge-Bot and Ultra Supreme Executive Chairman Drek-Mech (the last two without pictures
+Blarg Generator, Blarg Trooper, Sawbot, Axebot, Big Axebot, Blarg Space Commando, Alien Swarmer, Alien Snapper,
+Alien Queen, Amoeboid, Extermibot, Extermitank, Sharkigator, Bomb-o-matic, Homing Mine, Blargian Snagglebeast,
+Dark Gadge-Bot and Ultra Supreme Executive Chairman Drek-Mech (the last two without pictures
 yet). English only.
 
 **The entries.** `text/monsterpedia.tsv` holds a row per entry: its slot, name, the moby classes that count
@@ -5412,6 +5414,38 @@ planet: kills counted for Blarg Troopers (427), Sawbots (340), Axebots (563) and
 Blarg Bombthrower (333) on Batalia and Blarg Troopers (294) on Hoven, the last two in the Blarg Trooper's
 entry; the four pages show their pictures, names and texts. The Hoven count rose by 8 while three troopers were
 attacked in turn among 23, so one count per kill is not confirmed there.
+
+The four entries added 2026-11-22 for the Blarg station (Blarg Space Commando, Alien Swarmer, Alien Snapper,
+Alien Queen), on a save loaded into it: kills counted for Alien Swarmers (827), Blarg Space Commandos (1068) and
+an Alien Snapper (1048); the four pages show their pictures, names and texts (the Queen's with a count written
+into RAM). The Alien Queen's kill is not seen to count: she dies through SetDeathBits in her own update
+(update_alien_queen_hit_response_and_recovery), and the fight was not played to its end. No class 1262 was alive.
+A fact whose value does not fit beside its label ("Homeworld:" and "Nebula G34") shows the value on a line of
+its own under it, measured with measure_text_width in the small font's table (`small_font_metrics` of
+`tools/modseg.py`'s LEVEL_DATA); a short value stays beside its label.
+
+The three entries added 2026-11-22 for Rilgar (Amoeboid, Extermibot, Extermitank), on a save loaded into it:
+kills counted for Amoeboids and Extermibots (623); the three pages show their pictures, names and texts (the
+Extermitank's with a count written into RAM). The
+Extermitank's kill is not seen to count: it dies through SetDeathBits in its own update
+(handle_extermitank_hits_and_sync_children), and none was destroyed.
+
+**Amoeboids.** The entry counts what the game reports. A hit takes one health from an Amoeboid
+(process_amoeboid_hits_and_update_targeting, in Novalis, Rilgar and Pokitaru). With health left it splits: two
+smaller ones wake, and it reports its own death to SetDeathBits, which counts. With none left it is deleted
+without a report, so the smallest ones' deaths do not count. An Amoeboid of any size turned into a chicken
+reports its death from the Morph-o-Ray's code (spawn_morphoray_chicken) and counts. Tested on Rilgar: three
+large Amoeboids (572) attacked in turn added 12 to the entry; which reports made up the 12 is not checked. The
+Morph-o-Ray on an Amoeboid is not tested.
+
+The four entries added 2026-11-25 for Umbris (Sharkigator, Bomb-o-matic, Homing Mine, Blargian Snagglebeast),
+on a save loaded into it: eight Bomb-o-matics (1041) destroyed one at a time added one each, and three
+Sharkigators (1059) shot added one each. A Homing Mine (1110) destroyed by a hit counts (one seen); one that
+explodes on touching something or runs out of time is deleted without a report to SetDeathBits
+(homing_mine_update) and does not count, as six set off by standing beside them showed. The four pages show
+their pictures, names and texts, the Snagglebeast's with a count written into RAM; its name fits its box. The
+Snagglebeast's kill is not seen to count: it reports to SetDeathBits when its last health goes
+(snagglebeast_update, state 14), and the fight was not played. Sharkigator class 35 is not seen in the level.
 
 **Not tested.** The pictures' proportions in 4:3, the Challenge Mode
 carry-over of the counts, a retail game loading a save with counts, the installer core's copy-and-patch route,

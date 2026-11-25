@@ -126,6 +126,9 @@ LEVEL_DATA = {
     # rz: the level's core data record (D_L00_00173F00 in level 0: the gameplay data at +4, whose word +0x44 is
     # the offset of the moby records), from InitLevelRenderGlobals's lui/addiu
     "level_core": ("func_L00_002422D8", 0x4, 0xC),
+    # the small font's glyph table (small_font_metrics, D_001DF770 in the executable), from
+    # font_print_right_small's lui/addiu
+    "small_font_metrics": ("func_001F6D88", 0x48, 0x68),
 }
 # Where the title screen's programs have the data, for LEVEL_DATA entries read from a level's
 # own function: the executable function that addresses it there (its address is the same in both).

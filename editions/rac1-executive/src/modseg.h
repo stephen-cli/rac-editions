@@ -375,7 +375,7 @@ void ee_rz_pause_open(s32 L);                               /* the pause menu op
 #define EE_TEXT_MONSTERPEDIA_INFO   0x5428  /* the Help page's description of the row */
 #define EE_TEXT_MP_HEALTH           0x5429  /* "Health"; + 1 "Armor"; + 2 "Toughness" */
 #define EE_TEXT_MP_SIZE             0x542C  /* "Size:" */
-#define EE_TEXT_MP_PLANET           0x542D  /* "Home Planet:" */
+#define EE_TEXT_MP_PLANET           0x542D  /* "Homeworld:" */
 #define EE_TEXT_MP_KILLED_ONE       0x542E  /* "enemy killed" */
 #define EE_TEXT_MP_KILLED           0x542F  /* "enemies killed" */
 #define EE_TEXT_MP_PREVIOUS         0x5430  /* "[circle] Previous" */

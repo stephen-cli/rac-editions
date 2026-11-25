@@ -77,6 +77,8 @@ DECLARE_LVL(FontPrintCenter);         /* the normal font, centred on x */
 DECLARE_LVL(FontPrintCenterLarge);    /* the large font, centred on x */
 DECLARE_LVL(FontPrintSmall);          /* the small font */
 DECLARE_LVL(font_print_right_small);  /* the small font, its right edge at x */
+DECLARE_LVL(measure_text_width);      /* measure_text_width(text, limit, font): the width in a font's glyph table */
+DECLARE_LVL_DATA(small_font_metrics); /* the small font's glyph table */
 DECLARE_LVL(font_print_window_regular);   /* font_print_window_regular(region, colour, text, limit): wrapped and clipped */
 DECLARE_LVL(draw_hud_rect_blended);   /* a filled rectangle (x0, y0, x1, y1, colour, 0) */
 DECLARE_LVL(DrawTexturedQuad);        /* DrawTexturedQuad(x, y, w, h, u, v, uw, vh, colour, tex0) */
@@ -91,6 +93,7 @@ typedef void (*GifFn)(s32);
 typedef void (*VoidFn)(void);
 typedef const char *(*MsgFn)(s32);
 typedef s32 (*PrintFn)(s32, s32, u64, const char *, s32);
+typedef s32 (*MeasureFn)(const char *, s32, const void *);
 typedef void (*RectFn)(s32, s32, s32, s32, u64, s32);
 typedef void (*QuadFn)(s32, s32, s32, s32, s32, s32, s32, s32, u64, u64);
 typedef u64 (*TextureFn)(const u8 *);
@@ -453,12 +456,23 @@ static void draw_bar(s32 L, s32 left, s32 top, s32 right, s32 bottom, s32 value)
     }
 }
 
-/* LABEL at the left margin and VALUE in white at the right one, in the small font: "Home Planet:" and the longest
- * planet's name share a line of the box that way. */
-static void draw_fact(s32 L, s32 left, s32 right, s32 y, const char *label, const char *value)
+#define STATS_MARGIN    12
+#define STATS_ROW       42          /* from one bar's label to the next */
+#define BAR_TOP         20          /* a bar under its label, clear of the label's descenders */
+#define BAR_HEIGHT      11
+#define FACT_ROW        18
+#define FACT_GAP        6           /* the least room between a label and its value */
+
+/* LABEL at the left margin and VALUE in white at the right one, in the small font. A value the label leaves no
+ * room for ("Homeworld:" beside "Nebula G34") goes on a line of its own under it. Returns the lines taken. */
+static s32 draw_fact(s32 L, s32 left, s32 right, s32 y, const char *label, const char *value)
 {
+    MeasureFn measure = LVL(L, measure_text_width, MeasureFn);
+    const void *font = LVL_DATA(L, small_font_metrics, const void *);
+    s32 lines = measure(label, -1, font) + FACT_GAP + measure(value, -1, font) > right - left ? 2 : 1;
     LVL(L, FontPrintSmall, PrintFn)(left, y, COLOUR_TEXT, label, -1);
-    LVL(L, font_print_right_small, PrintFn)(right, y, COLOUR_VALUE, value, -1);
+    LVL(L, font_print_right_small, PrintFn)(right, y + (lines - 1) * FACT_ROW, COLOUR_VALUE, value, -1);
+    return lines;
 }
 
 /* "37 enemies killed" into OUT. */
@@ -481,12 +495,6 @@ static void kills_line(s32 L, s32 kills, char *out)
     *out = 0;
 }
 
-#define STATS_MARGIN    12
-#define STATS_ROW       42          /* from one bar's label to the next */
-#define BAR_TOP         20          /* a bar under its label, clear of the label's descenders */
-#define BAR_HEIGHT      11
-#define FACT_ROW        18
-
 static s32 stats_draw(MenuScreen *box)
 {
     s32 L = pause_level;
@@ -504,9 +512,9 @@ static s32 stats_draw(MenuScreen *box)
             draw_bar(L, STATS_MARGIN, y + BAR_TOP, width - STATS_MARGIN, y + BAR_TOP + BAR_HEIGHT, entry->bars[i]);
             y += STATS_ROW;
         }
-        draw_fact(L, STATS_MARGIN, width - STATS_MARGIN, y, text(L, EE_TEXT_MP_SIZE), entry_string(entry->size));
-        draw_fact(L, STATS_MARGIN, width - STATS_MARGIN, y + FACT_ROW, text(L, EE_TEXT_MP_PLANET),
-                  entry_string(entry->planet));
+        y += FACT_ROW * draw_fact(L, STATS_MARGIN, width - STATS_MARGIN, y, text(L, EE_TEXT_MP_SIZE),
+                                  entry_string(entry->size));
+        draw_fact(L, STATS_MARGIN, width - STATS_MARGIN, y, text(L, EE_TEXT_MP_PLANET), entry_string(entry->planet));
         kills_line(L, KILLS[entry->slot], line);
         LVL(L, FontPrintCenter, PrintFn)(width / 2, height - STATS_MARGIN - 14, COLOUR_GOLD, line, -1);
     }
