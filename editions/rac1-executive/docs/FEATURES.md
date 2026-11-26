@@ -5308,8 +5308,14 @@ transparent border and fits it whole into the picture box's inside, proportions 
 picture has space at its sides and a wide one above and below. The box keeps 14 of the menu's pixels clear on
 each side (`PICTURE_MARGIN`), and a menu pixel is 7/6 as wide as it is tall on the screen (512 x 448 fills a
 4:3 picture), so the inside is 1.28 times as wide as it is tall (`PICTURE_ASPECT`); the fitted picture is
-stored stretched over the square texture and the page draws the texture over the whole inside. Colours are
-reduced by median cut. An entry without a picture gets a placeholder card, and the tool names it.
+stored stretched over the square texture and the page draws the texture over the whole inside. The texture
+has 256 colours, which `reduced()` chooses: the group of colours that differs most over the most pixels is split
+at its mean until there are 255 groups, each one palette entry, with colours compared premultiplied by their
+alpha. A median cut of the widest group (the first build's) spent the palette on stray colours and left smooth
+surfaces in visible bands: over the page's panel its error was 6 to 11 levels RMS a channel against 3 for this
+one, on the four pictures measured (Homing Mine, Amoeboid, Blargian Snagglebeast, Horny Toad). Error diffusion
+on top did not lower it and is not used. An entry without a picture gets a placeholder card, and the tool names
+it.
 
 **Counting.** Every enemy's death passes through SetDeathBits(moby, flags, path) (`func_L00_002584A8`), which
 records a placed moby as killed and drops its bolts. It begins with a debug print of the moby's class, save id

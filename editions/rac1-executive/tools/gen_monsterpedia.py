@@ -34,8 +34,8 @@ and build/modseg/gen_monsterpedia.c: ee_monsterpedia_classes ({class, slot} per 
 A picture loses its transparent border and is fitted whole into the picture box's inside, its proportions kept
 and centred (space is left at the sides of a tall one, above and below a wide one). The box's inside is not
 square and the menu's pixels are not either, so the fitted picture is stored stretched over the square texture,
-which the page draws over the whole inside. It is reduced to 256 colours by median cut over colours weighted by
-their alpha.
+which the page draws over the whole inside. It is reduced to 256 colours chosen where the picture's colours
+vary most (reduced()).
 
   python tools/gen_monsterpedia.py
 """
@@ -218,45 +218,54 @@ def cover(width: int, height: int, pixels: list, side: int, size: tuple[int, int
     return out
 
 
-def median_cut(pixels: list, colours: int) -> tuple[list, list[int]]:
+def premultiplied(colour: tuple) -> tuple:
+    """COLOUR with its red, green and blue scaled by its alpha: the weight each has on the screen."""
+    r, g, b, a = colour
+    return (r * a // 255, g * a // 255, b * a // 255, a)
+
+
+def spread(box: list, counts: dict) -> tuple[float, int, float]:
+    """How far BOX's colours lie from their mean on the channel where that is greatest, summed over the pixels
+    that have them: (the sum of squares, the channel, the mean)."""
+    weight = sum(counts[c] for c in box)
+    widest = (0.0, 0, 0.0)
+    for channel in range(4):
+        mean = sum(c[channel] * counts[c] for c in box) / weight
+        squares = sum((c[channel] - mean) ** 2 * counts[c] for c in box)
+        if squares > widest[0]:
+            widest = (squares, channel, mean)
+    return widest
+
+
+def reduced(pixels: list, colours: int) -> tuple[list, list[int]]:
     """PIXELS reduced to at most COLOURS: the palette and each pixel's index. Entry 0 is transparent black and
-    takes every fully transparent pixel; the rest come from splitting the box with the widest channel at its
-    median until there are enough."""
+    takes every fully transparent pixel. The rest come from splitting, until there are enough, the group of
+    colours with the greatest spread() at its mean on that channel, so the palette goes where most pixels differ
+    most: a smooth surface keeps its shades and a few stray colours do not take entries from it. Colours are
+    compared premultiplied, which keeps a picture's faint edge from counting as a range of colours."""
     counts: dict[tuple, int] = {}
     for p in pixels:
         if p[3]:
-            counts[p] = counts.get(p, 0) + 1
-    boxes = [list(counts)] if counts else []
-    while len(boxes) < colours - 1:
-        best, best_span, best_channel = None, 0, 0
-        for i, box in enumerate(boxes):
-            if len(box) < 2:
-                continue
-            for channel in range(4):
-                values = [c[channel] for c in box]
-                span = max(values) - min(values)
-                if span > best_span:
-                    best, best_span, best_channel = i, span, channel
-        if best is None:
+            colour = premultiplied(p)
+            counts[colour] = counts.get(colour, 0) + 1
+    boxes = [(list(counts), spread(list(counts), counts))] if counts else []
+    while boxes and len(boxes) < colours - 1:
+        widest = max(range(len(boxes)), key=lambda i: boxes[i][1][0])
+        box, (squares, channel, mean) = boxes[widest]
+        if not squares:
             break
-        box = sorted(boxes[best], key=lambda c: c[best_channel])
-        total = sum(counts[c] for c in box)
-        running, cut = 0, 1
-        for k, c in enumerate(box[:-1]):
-            running += counts[c]
-            if running >= total / 2:
-                cut = k + 1
-                break
-        boxes[best:best + 1] = [box[:cut], box[cut:]]
+        halves = [[c for c in box if c[channel] <= mean], [c for c in box if c[channel] > mean]]
+        boxes[widest:widest + 1] = [(half, spread(half, counts)) for half in halves]
     palette = [(0, 0, 0, 0)]
     index_of = {}
-    for box in boxes:
+    for box, _ in boxes:
         weight = sum(counts[c] for c in box)
-        palette.append(tuple(sum(c[ch] * counts[c] for c in box) // weight for ch in range(4)))
+        r, g, b, a = (round(sum(c[channel] * counts[c] for c in box) / weight) for channel in range(4))
+        palette.append((min(255, r * 255 // a), min(255, g * 255 // a), min(255, b * 255 // a), a))
         for c in box:
             index_of[c] = len(palette) - 1
     palette += [(0, 0, 0, 0)] * (colours - len(palette))
-    return palette, [index_of[p] if p[3] else 0 for p in pixels]
+    return palette, [index_of[premultiplied(p)] if p[3] else 0 for p in pixels]
 
 
 def placeholder(side: int) -> list[tuple[int, int, int, int]]:
@@ -286,7 +295,7 @@ def csm1(index: int) -> int:
 
 def texture_file(pixels: list, side: int) -> bytes:
     """SIDE x SIDE RGBA pixels as a texture file load_texture_file reads."""
-    palette, indexes = median_cut(pixels, COLOURS)
+    palette, indexes = reduced(pixels, COLOURS)
     clut = bytearray(4 * COLOURS)
     for i, (r, g, b, a) in enumerate(palette):
         struct.pack_into("<4B", clut, 4 * csm1(i), r, g, b, (a * 0x80 + 127) // 255)
