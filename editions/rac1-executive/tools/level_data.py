@@ -4,7 +4,7 @@ A level's data archive, read once into memory and written once, for the patch st
 
 The table of contents (sector 1500) lists each level's header sector at LEVEL_TABLE; the header's +0x08 holds the
 data archive's first sector and length in sectors, which the game reads whole (func_00204C60). The archive holds
-eleven sections listed at its start as {offset, size} (OpenRAC editor/level.py SECTION_NAMES): among them the core
+eleven sections listed at its start as {offset, size} (OpenRAC extractor/level.py SECTION_NAMES): among them the core
 index (raw), GS RAM (raw) and the core data (WAD-compressed), which the stages change. The core index's header
 words +0x88 and +0x8C give the core data's compressed and decompressed sizes.
 """

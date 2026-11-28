@@ -136,7 +136,7 @@ static bool fill_words(Filler *filler, const Json *fill, uint8_t *out, size_t si
 #define HUD_BANKS 5
 
 /*
- * The HUD header's tables (OpenRAC's games/rac1/docs/ASSETS.md, tools/gen_hud.py): an icon table {u16 id, u16
+ * The HUD header's tables (OpenRAC's games/rac1/decomp/docs/ASSETS.md, tools/gen_hud.py): an icon table {u16 id, u16
  * frame count, u16 first frame, u8, u8} ended by id 0xFFFF; frames {s16 palette page, s16 image page}; and page
  * tables {u32 source address, u16 GS block, u8 log2 width, u8 log2 height} whose addresses are offsets into the
  * bank whose index range holds the page (the ranges' ends at header + 0x14 for palettes, + 0x34 for images).

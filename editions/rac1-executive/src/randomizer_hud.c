@@ -16,9 +16,9 @@
 #include "randomizer_play.h"
 
 DECLARE_LVL(draw_health_hud_panel);     /* HudHealthDraw(element) */
-DECLARE_LVL(HudSprite);                 /* HudSprite(frame, x, y, width, height, alpha) */
+DECLARE_LVL(draw_hud_sprite);                 /* draw_hud_sprite(frame, x, y, width, height, alpha) */
 DECLARE_LVL(draw_hud_sprite_flipped);   /* DrawHudSpriteTurned(frame, x, y, width, height, alpha) */
-DECLARE_LVL(HudFrame);                  /* HudFrame(element, frame, x, y, scale, alpha) */
+DECLARE_LVL(hud_frame);                  /* hud_frame(element, frame, x, y, scale, alpha) */
 typedef s32 (*HealthFn)(void *);
 typedef void (*SpriteFn)(s32, s32, s32, s32, s32, s32);
 typedef void (*FrameFn)(void *, s32, s32, s32, s32, s32);
@@ -69,8 +69,8 @@ static f32 clamp_unit(f32 value)
 static void draw_bar(s32 centre_x, s32 y, s32 half_width, s32 alpha, s32 end_frame, s32 middle_frame, s32 L)
 {
     LVL(L, draw_hud_sprite_flipped, SpriteFn)(end_frame, centre_x + half_width, y, BAR_HEIGHT, BAR_HEIGHT, alpha);
-    LVL(L, HudSprite, SpriteFn)(middle_frame, centre_x - half_width, y, half_width << 1, BAR_HEIGHT, alpha);
-    LVL(L, HudSprite, SpriteFn)(end_frame, centre_x - half_width - BAR_HEIGHT, y, BAR_HEIGHT, BAR_HEIGHT,
+    LVL(L, draw_hud_sprite, SpriteFn)(middle_frame, centre_x - half_width, y, half_width << 1, BAR_HEIGHT, alpha);
+    LVL(L, draw_hud_sprite, SpriteFn)(end_frame, centre_x - half_width - BAR_HEIGHT, y, BAR_HEIGHT, BAR_HEIGHT,
                                     alpha);
 }
 
@@ -103,13 +103,13 @@ s32 ee_rz_health_draw_c(void *element, s32 L)
     for (i = 0; i < 7; i++) {
         s32 x = centre_x + SEVEN_ORBS[i][0];
         s32 y = top_y + SEVEN_ORBS[i][1];
-        LVL(L, HudFrame, FrameFn)(hud, LVL(L, GetIconFrame, IconFn)(ORB_ICON, phase), x, y, 1, alpha);
+        LVL(L, hud_frame, FrameFn)(hud, LVL(L, GetIconFrame, IconFn)(ORB_ICON, phase), x, y, 1, alpha);
         if (phase != ORB_PHASES) {
             s32 glow = (s32)((f32)(anim[1] >> 4) * strength);
             s32 rest_frame = LVL(L, GetIconFrame, IconFn)(ORB_ICON, ORB_PHASES);
             s32 glow_frame = LVL(L, GetIconFrame, IconFn)(ORB_ICON, ORB_PHASES + 1);
-            LVL(L, HudFrame, FrameFn)(hud, rest_frame, x, y, 1, alpha);
-            LVL(L, HudSprite, SpriteFn)(glow_frame, x + ORB_GLOW_X, y + ORB_GLOW_Y, ORB_GLOW_SIZE, ORB_GLOW_SIZE,
+            LVL(L, hud_frame, FrameFn)(hud, rest_frame, x, y, 1, alpha);
+            LVL(L, draw_hud_sprite, SpriteFn)(glow_frame, x + ORB_GLOW_X, y + ORB_GLOW_Y, ORB_GLOW_SIZE, ORB_GLOW_SIZE,
                                             glow);
             phase = full == i + 1 ? ORB_PHASES : (phase + 6) % ORB_PHASES;
         }

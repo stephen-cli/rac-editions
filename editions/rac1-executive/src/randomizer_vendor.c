@@ -24,7 +24,7 @@ DECLARE_LVL(build_vendor_menu_rows);   /* VendorBuildItemList(gold) */
 DECLARE_LVL(func_00205270);            /* LoadMobyClassResources(class, buffer) */
 DECLARE_LVL(InitMobyInstance);         /* InitMobyInstance(moby, class) */
 DECLARE_LVL(func_L00_00251E30);        /* the item display's placement of a model, once its pose is set */
-DECLARE_LVL(matrix_mul_vec3);          /* matrix_mul_vec3(out, vector, matrix) */
+DECLARE_LVL(transform_vector_by_basis);          /* transform_vector_by_basis(out, vector, matrix) */
 DECLARE_LVL(FastVecAdd);               /* FastVecAdd(out, a, b) */
 DECLARE_LVL_DATA(vendor_state);        /* the vendor's record (D_L00_001CA7C0 in level 0) */
 DECLARE_LVL_DATA(vendor_items);        /* the level's item info table */
@@ -317,7 +317,7 @@ static void undo_item_offset(Moby *panel, s32 item, const u8 *camera, s32 L)
     back[1] = -offset[1];
     back[2] = -(offset[2] + price_lift);
     back[3] = 0.0f;
-    LVL(L, matrix_mul_vec3, VectorFn)(world, back, camera + CAMERA_MATRIX);
+    LVL(L, transform_vector_by_basis, VectorFn)(world, back, camera + CAMERA_MATRIX);
     panel->pos.x += world[0];
     panel->pos.y += world[1];
     panel->pos.z += world[2];

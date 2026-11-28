@@ -1,7 +1,7 @@
 # OpenRAC's disc readers
 
-Copied unchanged from OpenRAC at commit `82a08d3339752dbd77af8446a768ac5559fa6eaf`
-(https://github.com/stephen-cli/OpenRAC): the readers in its `editor/`, at the top here, under the
+Copied unchanged from OpenRAC at commit `e67b6b5260c43c46423a0b14afcb7fe05cfbabcb`
+(https://github.com/stephen-cli/OpenRAC): the readers in its `extractor/`, at the top here, under the
 MIT license ([LICENSE](LICENSE)); the `tools/openrac_common` helpers they
 import and the `games/*/game.json` manifests they read, under the GNU GPL v3
 or later, as rac-editions is. The editions' tools import these instead of an

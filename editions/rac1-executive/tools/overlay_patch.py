@@ -4,7 +4,7 @@ Level-code patches for the Executive Edition, written as a list of words.
 
 Gameplay code lives in the 19 level programs (overlays), not in the boot
 executable, and each level has its own copy of the shared functions at its
-own addresses. OpenRAC's catalogue (games/rac1/config/overlays/
+own addresses. OpenRAC's catalogue (games/rac1/decomp/config/overlays/
 functions.tsv) gives every function's address in every level, and the level
 code is stored raw on the disc, so a patch is the same words written at 19
 places, with every address resolved per level.
@@ -1050,7 +1050,7 @@ SIZES: dict[str, int] = {}
 def load_catalogue(openrac: Path) -> dict[str, dict[int, int]]:
     """name -> level -> address; the sizes go to SIZES."""
     places = {}
-    path = openrac / "games/rac1/config/overlays/functions.tsv"
+    path = openrac / "games/rac1/decomp/config/overlays/functions.tsv"
     for line in path.read_text().splitlines():
         if not line.strip() or line.startswith("#"):
             continue
@@ -1084,7 +1084,7 @@ def level_text_locations(openrac: Path, iso: Path | None = None):
     sys.path.insert(0, str(EDITOR))
     from formats import unpack, span, overlay_sections
     from level import SECTION_NAMES
-    iso = iso or openrac / "games/rac1/baserom/SCES_509.16.iso"
+    iso = iso or openrac / "games/rac1/decomp/baserom/SCES_509.16.iso"
     out = {}
     with iso.open("rb") as f:
         for level, (lba, sectors) in level_data_ranges(iso).items():

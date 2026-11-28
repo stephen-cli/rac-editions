@@ -81,7 +81,7 @@
  *        camera is back behind Ratchet 0.6 s after a U-turn mid-dash. R&C1's
  *        follow camera has the same helpers, the same code with the camera
  *        fields 0x20 to 0x30 lower (follow_camera_set_lateral_spring, set_follow_camera_angle_blend_from_direction,
- *        Cam_SetDistanceGoal, set_follow_camera_flag_226), and its per-frame overrides
+ *        follow_camera_set_distance, set_follow_camera_flag_226), and its per-frame overrides
  *        (follow_camera_apply_overrides) end with the Thruster-Pack block R&C2's sits
  *        next to; the dash hooks the call just before it.
  *
@@ -92,7 +92,7 @@
 
 DECLARE_LVL(PartType27Spawn);              /* (pos, vel, colour, life, size): an additive sprite, drifting and fading */
 DECLARE_LVL(coll_sphere_mobys);            /* collect_mobies_in_sphere(radius, pos, mask, self, hit) */
-DECLARE_LVL(InitDirectionalHitQuery);      /* make_hit_descriptor(hit, attacker, flags, damage, push) */
+DECLARE_LVL(make_hit_descriptor);      /* make_hit_descriptor(hit, attacker, flags, damage, push) */
 DECLARE_LVL(func_0020DAF8);                /* build_moby_bone_transform(moby, joint list, matrix): the level's copy */
 DECLARE_LVL(func_L00_002175D0);            /* hero_loop_sound(slot, moby, sound): once, into a free hero sound slot */
 DECLARE_LVL(Spring);                       /* Spring(&value, &velocity, target, k, damping, snap) */
@@ -102,7 +102,7 @@ DECLARE_LVL(set_planar_vel);               /* set_planar_vel(yaw): velocity from
 DECLARE_LVL(set_hero_animation);           /* set_hero_animation(id, start_frame, blend_frames) */
 DECLARE_LVL(follow_camera_set_lateral_spring);   /* camera_lateral_spring(k, damping); 0 keeps one */
 DECLARE_LVL(set_follow_camera_angle_blend_from_direction);   /* camera_turn_toward(direction, strength, limit) */
-DECLARE_LVL(Cam_SetDistanceGoal);          /* camera_set_distance(both, distance, rate) */
+DECLARE_LVL(follow_camera_set_distance);          /* camera_set_distance(both, distance, rate) */
 DECLARE_LVL(set_follow_camera_flag_226);   /* camera + 0x226 = 1 (R&C2's + 0x246) */
 DECLARE_LVL_DATA(ease_table);              /* the hero's per-joint ease table */
 extern const u32 ee_charge_trigger[19], ee_charge_slot_item[19], ee_charge_scale[19];
@@ -462,7 +462,7 @@ static s32 charge_contact(s32 L, void *moby)
     for (i = 0; i < 16; i++) {
         hit[i] = 0;
     }
-    LVL(L, InitDirectionalHitQuery, HitDescriptor)(hit, moby, 0x10000, 1.0f, push);
+    LVL(L, make_hit_descriptor, HitDescriptor)(hit, moby, 0x10000, 1.0f, push);
     LVL(L, coll_sphere_mobys, CollectInSphere)(0.57f, probe, 0x10, moby, hit);
     for (i = 0; i < hidden; i++) {
         found[i]->flags |= MOBY_HITTABLE;
@@ -562,7 +562,7 @@ s32 ee_charge_camera_c(f32 radius, void *pos, s32 mask, void *self, void *hit, u
         Moby *moby = g_hero.moby;
         LVL(L, follow_camera_set_lateral_spring, CamSpring)(0.04f, 0.2f);
         LVL(L, set_follow_camera_angle_blend_from_direction, CamTurn)(&moby->rot_row0, PI / 4.0f, 0.0f);
-        LVL(L, Cam_SetDistanceGoal, CamDistance)(0, 3.0f, 0.003f);
+        LVL(L, follow_camera_set_distance, CamDistance)(0, 3.0f, 0.003f);
         LVL(L, set_follow_camera_flag_226, Void)();
     }
     return found;

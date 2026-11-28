@@ -184,11 +184,11 @@ def function_size(openrac: Path, name: str) -> int:
     """A function's size: the overlay catalogue's, or for one only the executable has, its
     assembly's (OpenRAC's asm/, made by its setup)."""
     import re
-    for line in (openrac / "games/rac1/config/overlays/functions.tsv").read_text().splitlines():
+    for line in (openrac / "games/rac1/decomp/config/overlays/functions.tsv").read_text().splitlines():
         cols = line.split("\t")
         if cols[0] == name:
             return int(cols[2])
-    asm = openrac / f"games/rac1/asm/nonmatchings/text/{name}.s"
+    asm = openrac / f"games/rac1/decomp/asm/nonmatchings/text/{name}.s"
     m = re.search(rf"nonmatching {name}, (0x[0-9A-F]+)", asm.read_text()) if asm.is_file() else None
     if not m:
         raise SystemExit(f"{name}: size unknown (not in the catalogue, no {asm})")
@@ -255,9 +255,9 @@ _LOADED = {}
 
 
 def load(openrac: Path, iso: Path | None = None) -> tuple[Program, Program]:
-    iso = iso or openrac / "games/rac1/baserom/SCES_509.16.iso"
+    iso = iso or openrac / "games/rac1/decomp/baserom/SCES_509.16.iso"
     if iso not in _LOADED:
-        exe = elf_program((openrac / "games/rac1/baserom/SCES_509.16").read_bytes())
+        exe = elf_program((openrac / "games/rac1/decomp/baserom/SCES_509.16").read_bytes())
         with iso.open("rb") as f:
             lba, count = frontbin_location(f)
             f.seek(lba * SECTOR)

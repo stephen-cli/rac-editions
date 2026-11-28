@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # Refresh patches/ from OpenRAC's executive-edition branch: everything the
-# branch adds to master, as one diff against their merge base. One diff rather
-# than per-commit format-patch output, because the branch has merged master
-# since (OpenRAC moved games/rac1/pal to games/rac1), and the early commits'
-# paths no longer exist.
+# branch adds to OpenRAC's master (UPSTREAM, the checkout's origin/master), as
+# one diff against their merge base. One diff rather than per-commit
+# format-patch output, because the branch has merged master since (OpenRAC
+# moved rac1's PAL tree to the games/rac1/decomp submodule), and the early
+# commits' paths no longer exist.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 OPENRAC=${OPENRAC:-$(cd "$HERE/../../../OpenRAC" && pwd)}
 BRANCH=${BRANCH:-executive-edition}
-base=$(git -C "$OPENRAC" merge-base master "$BRANCH")
+UPSTREAM=${UPSTREAM:-origin/master}
+base=$(git -C "$OPENRAC" merge-base "$UPSTREAM" "$BRANCH")
 rm -f "$HERE"/patches/*.patch
 git -C "$OPENRAC" diff --binary "$base" "$BRANCH" > "$HERE/patches/openrac-executive-edition.patch"
 {

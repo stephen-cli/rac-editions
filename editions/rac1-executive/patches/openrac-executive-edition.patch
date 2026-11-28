@@ -1,29 +1,85 @@
-diff --git a/games/rac1/src/game/system/loaders.c b/games/rac1/src/game/system/loaders.c
-index da8c3da69..e90c6dc60 100644
---- a/games/rac1/src/game/system/loaders.c
-+++ b/games/rac1/src/game/system/loaders.c
-@@ -1840,11 +1840,11 @@ extern int active_class_resource_index MACRO_ADDR;
- extern int active_decode_buffer MACRO_ADDR;
+diff --git a/games/rac1/decomp-patches/0004-mount-a-linked-toolchain.patch b/games/rac1/decomp-patches/0004-mount-a-linked-toolchain.patch
+new file mode 100644
+index 000000000..0ae849306
+--- /dev/null
++++ b/games/rac1/decomp-patches/0004-mount-a-linked-toolchain.patch
+@@ -0,0 +1,43 @@
++From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
++From: Stephen Clinton <stephen_l43@hotmail.co.nz>
++Date: Thu, 29 Oct 2026 21:23:06 +1300
++Subject: mount a linked toolchain
++
++On Windows gcc323.py runs the C frontend in the build container with the decomp mounted at
++/work. OpenRAC links toolchain/ to its shared toolchains/ directory, outside the decomp, which
++left the link dangling inside the container: --setup failed with "File exists:
++/work/toolchain". The link's target is now mounted where the link points.
++---
++ tools/gcc323.py | 11 ++++++++++-
++ 1 file changed, 10 insertions(+), 1 deletion(-)
++
++diff --git a/tools/gcc323.py b/tools/gcc323.py
++index 13e9bad1..3c6d58ed 100644
++--- a/tools/gcc323.py
+++++ b/tools/gcc323.py
++@@ -13,6 +13,7 @@ from __future__ import annotations
++ import hashlib
++ import json
++ import os
+++import posixpath
++ from pathlib import Path, PurePosixPath, PureWindowsPath
++ import shutil
++ import subprocess
++@@ -182,8 +183,16 @@ def in_container(arguments: list[str]) -> int:
++     # An explicitly selected/local image already chooses the host platform.
++     # For the registry default, select the same 32-bit variant as run.sh.
++     args = [container_argument(a, ROOT) for a in arguments]
+++    # A checkout whose toolchain/ is a link to a directory outside it (one toolchains directory shared by
+++    # several checkouts) mounts that directory where the link points inside the container.
+++    mounts = ["-v", ROOT.as_posix() + ":/work"]
+++    toolchain = ROOT / "toolchain"
+++    if toolchain.is_symlink():
+++        inside = posixpath.normpath(posixpath.join("/work", Path(os.readlink(toolchain)).as_posix()))
+++        if not inside.startswith("/work/"):
+++            mounts += ["-v", toolchain.resolve().as_posix() + ":" + inside]
++     return subprocess.call([cli, "run", "--rm", "--init", *platform_args,
++-                            "-v", ROOT.as_posix() + ":/work", "-w", "/work", image,
+++                            *mounts, "-w", "/work", image,
++                             "python", "tools/gcc323.py", *args])
++ 
++ 
+diff --git a/games/rac1/decomp-patches/README.md b/games/rac1/decomp-patches/README.md
+index 92f5f9594..67a881222 100644
+--- a/games/rac1/decomp-patches/README.md
++++ b/games/rac1/decomp-patches/README.md
+@@ -2,6 +2,12 @@
  
- extern int class_resource_ids[];
--/* These parallel class-resource arrays form one block. The first base is paired through its
--   level loader; the later arrays do not each have a direct address-forming instruction there. */
--#define D_001CBEA0 ((int *)((char *)D_001CBE40 + 0x60))
--#define D_001CBF60 ((char (*)[16])((char *)D_001CBE40 + 0x120))
--#define D_001CC0E0 ((short (*)[16])((char *)D_001CBE40 + 0x2A0))
-+/* These parallel class-resource arrays form one block after D_001CBE40. Each is addressed on its own
-+   here (lui/addiu per array), as retail does: one base plus offsets compiles 12 bytes shorter. */
-+extern int D_001CBEA0[];
-+extern char D_001CBF60[][16];
-+extern short D_001CC0E0[][16];
- extern unsigned char resident_indexed_textures[];
- extern GadgetRec item_info_table[];
- extern unsigned char gold_weapon_purchased[];
-diff --git a/games/rac1/tools/boot_elf.py b/games/rac1/tools/boot_elf.py
+ Applied to [rac1-decomp](https://github.com/OpenRAC/rac1-decomp) (`games/rac1/decomp`) by `python3 tools/sources.py apply`; how to change them: [docs/SOURCES.md](../../../docs/SOURCES.md).
+ 
++OpenRAC's own files in `files/`:
++
++- `tools/boot_elf.py`: a bootable executable from the linked build, with extra loadable segments, for an
++  edition that adds code to the game (the Executive Edition).
++- `tools/iso_patch.py`: writes changed files into a copy of the disc image in place, or appended.
++
+ <!-- patches:begin -->
+ <!-- Written by tools/sources.py save; do not edit. -->
+ | Patch | What |
+@@ -9,4 +15,10 @@ Applied to [rac1-decomp](https://github.com/OpenRAC/rac1-decomp) (`games/rac1/de
+ | [0001-space-transition-globals.patch](0001-space-transition-globals.patch) | Name current_vu_chain and space_load_in_progress directly under OPENRAC_HOSTGEN. |
+ | [0002-mark-interpolated-texture-uploads.patch](0002-mark-interpolated-texture-uploads.patch) | Mark interpolated texture uploads as generated. |
+ | [0003-keep-an-owned-item-0x24-in-the-hand-outside-the-race.patch](0003-keep-an-owned-item-0x24-in-the-hand-outside-the-race.patch) | apply_hero_item_slot_selection clears a held item 0x24 whenever the game mode is not the race mode (0x16), because the item exists only there and is never owned. |
++| [0004-mount-a-linked-toolchain.patch](0004-mount-a-linked-toolchain.patch) | On Windows gcc323.py runs the C frontend in the build container with the decomp mounted at /work. |
++
++Files under [files/](files) (copied as they are):
++
++- [`tools/boot_elf.py`](files/tools/boot_elf.py)
++- [`tools/iso_patch.py`](files/tools/iso_patch.py)
+ <!-- patches:end -->
+diff --git a/games/rac1/decomp-patches/files/tools/boot_elf.py b/games/rac1/decomp-patches/files/tools/boot_elf.py
 new file mode 100644
 index 000000000..16b765a6c
 --- /dev/null
-+++ b/games/rac1/tools/boot_elf.py
++++ b/games/rac1/decomp-patches/files/tools/boot_elf.py
 @@ -0,0 +1,120 @@
 +#!/usr/bin/env python3
 +"""
@@ -145,41 +201,11 @@ index 000000000..16b765a6c
 +
 +if __name__ == "__main__":
 +    sys.exit(main())
-diff --git a/games/rac1/tools/gcc323.py b/games/rac1/tools/gcc323.py
-index 13e9bad13..3c6d58ed6 100644
---- a/games/rac1/tools/gcc323.py
-+++ b/games/rac1/tools/gcc323.py
-@@ -13,6 +13,7 @@ from __future__ import annotations
- import hashlib
- import json
- import os
-+import posixpath
- from pathlib import Path, PurePosixPath, PureWindowsPath
- import shutil
- import subprocess
-@@ -182,8 +183,16 @@ def in_container(arguments: list[str]) -> int:
-     # An explicitly selected/local image already chooses the host platform.
-     # For the registry default, select the same 32-bit variant as run.sh.
-     args = [container_argument(a, ROOT) for a in arguments]
-+    # A checkout whose toolchain/ is a link to a directory outside it (one toolchains directory shared by
-+    # several checkouts) mounts that directory where the link points inside the container.
-+    mounts = ["-v", ROOT.as_posix() + ":/work"]
-+    toolchain = ROOT / "toolchain"
-+    if toolchain.is_symlink():
-+        inside = posixpath.normpath(posixpath.join("/work", Path(os.readlink(toolchain)).as_posix()))
-+        if not inside.startswith("/work/"):
-+            mounts += ["-v", toolchain.resolve().as_posix() + ":" + inside]
-     return subprocess.call([cli, "run", "--rm", "--init", *platform_args,
--                            "-v", ROOT.as_posix() + ":/work", "-w", "/work", image,
-+                            *mounts, "-w", "/work", image,
-                             "python", "tools/gcc323.py", *args])
- 
- 
-diff --git a/games/rac1/tools/iso_patch.py b/games/rac1/tools/iso_patch.py
+diff --git a/games/rac1/decomp-patches/files/tools/iso_patch.py b/games/rac1/decomp-patches/files/tools/iso_patch.py
 new file mode 100644
 index 000000000..f2c6e4f8e
 --- /dev/null
-+++ b/games/rac1/tools/iso_patch.py
++++ b/games/rac1/decomp-patches/files/tools/iso_patch.py
 @@ -0,0 +1,191 @@
 +#!/usr/bin/env python3
 +"""
@@ -373,7 +399,7 @@ index 000000000..f2c6e4f8e
 +if __name__ == "__main__":
 +    sys.exit(main())
 diff --git a/tools/shared.py b/tools/shared.py
-index 5c358378b..e31f3fa04 100644
+index a4e0b7f3c..f47d9399f 100644
 --- a/tools/shared.py
 +++ b/tools/shared.py
 @@ -36,7 +36,7 @@ def problems() -> list[str]:

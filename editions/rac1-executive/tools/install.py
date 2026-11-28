@@ -620,9 +620,9 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     openrac = ROOT.parents[2] / "OpenRAC"
     ap.add_argument("--serve", action="store_true", help="speak the builder's protocol on stdin and stdout")
-    ap.add_argument("--rac1", type=Path, default=openrac / "games/rac1/baserom/SCES_509.16.iso",
+    ap.add_argument("--rac1", type=Path, default=openrac / "games/rac1/decomp/baserom/SCES_509.16.iso",
                     help="Ratchet & Clank (PAL)")
-    ap.add_argument("--rac2", type=Path, default=openrac / "games/rac2/ntsc/baserom/SCUS_972.68.iso",
+    ap.add_argument("--rac2", type=Path, default=openrac / "baserom/SCUS_972.68.iso",
                     help="Ratchet & Clank: Going Commando (USA)")
     ap.add_argument("--no-rac2", action="store_true", help="build without Going Commando")
     ap.add_argument("--economy", help="skill (the default) or classic: edition.json's economies")

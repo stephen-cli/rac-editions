@@ -276,13 +276,13 @@ void ee_view_post_c(void)
  * so the panels and the world behind them kept the old projection until the
  * game was unpaused (owner, 2026-10-19). Rebuilt here, with the frame's
  * camera transform. */
-DECLARE_LVL(BuildViewMatrices);   /* the frame's camera-and-view transform */
+DECLARE_LVL(update_camera_view_matrices);   /* the frame's camera-and-view transform */
 
 static void refresh_view(s32 L)
 {
     if ((WS_SETTING != 0) != view_applied && g_screen_extent[0] == RES_W && g_screen_extent[1] == RES_H) {
         LVL(L, UpdateViewContext, VoidFn)();
-        LVL(L, BuildViewMatrices, VoidFn)();
+        LVL(L, update_camera_view_matrices, VoidFn)();
     }
 }
 
@@ -1017,7 +1017,7 @@ void ee_ws_screens_project_c(void *a, void *b, f32 *w, f32 *h, f32 *x, f32 *y, u
 
 /* The item monitor shows the item's moby drawn straight into the monitor's
  * texture (VendorDrawItemPanel, render_vendor_item_details_pass: DrawMobyList) with the
- * transform BuildViewMatrices built for the frame from the camera and the main
+ * transform update_camera_view_matrices built for the frame from the camera and the main
  * view, placed so that it lands in the screen's top-left corner, which the
  * monitor shows. With the widened view it landed a third of the monitor's
  * width to the right. So VendorDrawScreens (called at draw_vendor_screen +
@@ -1036,11 +1036,11 @@ void ee_ws_vendor_screens_c(u32 m, u32 ra)
     }
     view_suspended = 1;
     LVL(L, UpdateViewContext, VoidFn)();
-    LVL(L, BuildViewMatrices, VoidFn)();
+    LVL(L, update_camera_view_matrices, VoidFn)();
     LVL(L, render_vendor_capture_pass_sequence, ScreensFn)(m);
     view_suspended = 0;
     LVL(L, UpdateViewContext, VoidFn)();
-    LVL(L, BuildViewMatrices, VoidFn)();
+    LVL(L, update_camera_view_matrices, VoidFn)();
 }
 
 /* The pause menu draws each panel's content into a texture: its renderer
@@ -1051,7 +1051,7 @@ void ee_ws_vendor_screens_c(u32 m, u32 ra)
  * at + 0x600, which is squeezed. The Weapons, Gadgets and Quick Select
  * pages' item previews (FUN_0021e110 in the NTSC decomp) draw their mobys
  * there, and mobys are projected through the camera block
- * (BuildViewMatrices: the camera times the view's projection, D_00187040, and
+ * (update_camera_view_matrices: the camera times the view's projection, D_00187040, and
  * its copy at view + 0x280), which the frame built from the main view, not
  * the target's. With the widened main view the previews were narrowed
  * twice, by the view and by the squeeze, and showed three quarters as wide
@@ -1102,7 +1102,7 @@ void ee_ws_panel_target_c(s32 a, s32 b, s32 flag, u32 ra, f32 f)
         }
         view_suspended = 1;
         LVL(L, UpdateViewContext, VoidFn)();
-        LVL(L, BuildViewMatrices, VoidFn)();
+        LVL(L, update_camera_view_matrices, VoidFn)();
         view_suspended = 0;
         for (k = 0; k < VIEW_SAVED_WORDS; k++) {
             rec[k] = main_view[k];
@@ -1120,7 +1120,7 @@ s32 ee_ws_panel_texture_c(u32 item, u32 fn, u32 ra)
     s32 r = ((PanelFn)fn)(item);
     if (main_saved) {
         swap_view(L, main_view, main_screen);      /* the main view, widened */
-        LVL(L, BuildViewMatrices, VoidFn)();
+        LVL(L, update_camera_view_matrices, VoidFn)();
         swap_view(L, main_view, main_screen);      /* the target's again */
         main_saved = 0;
     }
@@ -1135,7 +1135,7 @@ u32 ee_ws_saved_args[26] __attribute__((aligned(16)));
 
 /* The pause sites are at these offsets in the levels' renderer; the title
  * screen's has them at + 0x250, + 0x358, + 0x5E0 and + 0x670. */
-#define WS_SITE_PAUSE_FILL    1     /* draw_pause_menu_pages + 0x298: a panel's dark fill (draw_hud_rect_blended) */
+#define WS_SITE_PAUSE_FILL    1     /* draw_pause_menu_pages + 0x298: a panel's dark fill (append_screen_rect_packet) */
 #define WS_SITE_PAUSE_DIRECT  2     /* + 0x388: jalr $a2, a panel that draws on the screen itself */
 #define WS_SITE_PAUSE_QUAD    3     /* + 0x600: a panel's content drawn over its rectangle (DrawTexturedQuad) */
 #define WS_SITE_PAUSE_LAST    4     /* + 0x698: the panels' last pass (draw_menu_flashing_panel) */
@@ -1299,7 +1299,7 @@ DECLARE_LVL(func_001EE3B0);                   /* one reticle's draw(entry, x, y)
 #define RETICLE_SITE 0x118
 static s32 reticle_centre;              /* the reticle being drawn's x, 12.4 */
 
-DECLARE_LVL(draw_hud_rect_blended);
+DECLARE_LVL(append_screen_rect_packet);
 DECLARE_LVL(DrawTexturedQuad);
 DECLARE_LVL(draw_menu_flashing_panel);
 
@@ -1315,7 +1315,7 @@ u32 ee_ws_bracket_begin_c(s32 site, u32 ra)
     switch (site) {
     case WS_SITE_PAUSE_FILL:
         L = renderer_of_call(ra, 0x298, 0x250);
-        target = LVL(L, draw_hud_rect_blended, u32);
+        target = LVL(L, append_screen_rect_packet, u32);
         break;
     case WS_SITE_PAUSE_DIRECT:
         L = renderer_of_call(ra, 0x388, 0x358);

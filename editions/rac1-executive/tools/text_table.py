@@ -18,7 +18,7 @@ the whole file is rebuilt with offsets and the header recomputed.
   python tools/text_table.py [--openrac DIR] [-o build/all_text.bin]
 
 The result is larger than the original and goes in new sectors at the end
-of the disc image: OpenRAC's games/rac1/tools/iso_patch.py
+of the disc image: OpenRAC's games/rac1/decomp/tools/iso_patch.py
 `--append FILE@OFFSET` places it and writes {sector, sectors} at OFFSET,
 here the table-of-contents entry at 1500 * 2048 + 0x1528.
 """
@@ -85,7 +85,7 @@ def main() -> int:
     ap.add_argument("--check", action="store_true", help="only verify the original rebuilds byte for byte")
     args = ap.parse_args()
 
-    raw = read_table(args.openrac / "games/rac1/baserom/SCES_509.16.iso")
+    raw = read_table(args.openrac / "games/rac1/decomp/baserom/SCES_509.16.iso")
     tables = parse(raw)
     rebuilt = build(tables)
     if rebuilt != raw:

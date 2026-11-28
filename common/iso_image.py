@@ -9,8 +9,8 @@ are, the boot executable replaced, and anything larger than what it replaces
 placed in new sectors after the end of the image, with the directory record
 or the table-of-contents entry pointed there and the volume size grown.
 
-These are OpenRAC's games/rac1 tools/iso_patch.py and tools/boot_elf.py
-(add_segment) as functions, so the installer needs no OpenRAC checkout.
+These are the fork's tools/iso_patch.py and tools/boot_elf.py (add_segment; OpenRAC
+games/rac1/decomp-patches/files) as functions, so the installer needs no OpenRAC checkout.
 """
 import hashlib
 import struct

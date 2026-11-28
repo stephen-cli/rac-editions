@@ -127,24 +127,31 @@ cd /c/rac
 git clone -c core.autocrlf=false -b executive-edition https://github.com/stephen-cli/OpenRAC.git OpenRAC
 git clone https://github.com/stephen-cli/rac-editions.git rac-editions
 python rac-editions/common/deps.py check   # at the commit rac-editions/deps.json pins?
+cd OpenRAC
+git submodule update --init --depth 1 games/rac1/decomp   # the PAL decompilation, OpenRAC's submodule
+git -C games/rac1/decomp config core.autocrlf false       # the submodule does not take the clone's setting:
+git -C games/rac1/decomp rm -q --cached -r .              # check its files out again
+git -C games/rac1/decomp reset -q --hard                  # without Windows line endings
+python tools/sources.py apply rac1/decomp                 # OpenRAC's changes to it, the edition's two disc tools among them
+cd ..
 ```
 
 `core.autocrlf=false` matters: Windows line endings break OpenRAC's linker
-script. If `check` names a different commit, check it out:
-`git -C OpenRAC checkout <commit>`.
+script and the decompilation's libgcc sources. If `check` names a different
+commit, check it out (`git -C OpenRAC checkout <commit>`) before the
+submodule's commands.
 
 **2. Give OpenRAC your discs and the toolchain.**
 
 ```sh
 cp "/path/to/Ratchet & Clank (PAL).iso" OpenRAC/baserom/
-mkdir -p OpenRAC/games/rac2/ntsc/baserom
-cp "/path/to/Going Commando (NTSC-U).iso" OpenRAC/games/rac2/ntsc/baserom/SCUS_972.68.iso
+cp "/path/to/Going Commando (NTSC-U).iso" OpenRAC/baserom/SCUS_972.68.iso
 git clone https://github.com/AngheloAlf/SN-Systems-ProDG_for_PS2_3.01 OpenRAC/toolchains/sn-prodg-3.01
 git clone https://github.com/AngheloAlf/sce_ps2_sdk_24 OpenRAC/toolchains/sn-prodg-24
 cd OpenRAC
 python tools/openrac.py discs              # should name your PAL disc
 python tools/openrac.py setup rac1/pal     # places the disc, its executable and the toolchain (a symbolic link: turn on Windows Developer Mode)
-cd games/rac1
+cd games/rac1/decomp
 pip install -r requirements.txt
 bash tools/setup_asm.sh                    # disassembles your executable
 python tools/overlays.py dump              # extracts each level's code from your disc

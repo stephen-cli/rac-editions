@@ -12,7 +12,7 @@
  * from the pause menu with Strafing on, whose help was never shown, counts
  * as turning it on.
  *
- * How the game shows a help. Help_Request takes
+ * How the game shows a help. help_request takes
  * a string id and a slot of the saved help records (D_00141A68, 148 records
  * {u16 count, u16 best time, u32 level bits}, save block 0x10). When the
  * HelpDesk is idle (help state D_001997D0: + 0x00 state 0, + 0x24 no pending
@@ -43,7 +43,7 @@
  * the help (+ 0x30 back to 0), and then the record is left as loaded. */
 #include "modseg.h"
 
-DECLARE_LVL(Help_Request);
+DECLARE_LVL(help_request);
 DECLARE_LVL_DATA(text_table);   /* D_0015F780: the loaded table's entries */
 DECLARE_LVL_DATA(help_state);   /* D_001997D0 */
 DECLARE_LVL_DATA(game_mode);
@@ -134,7 +134,7 @@ static s32 request(s32 level)
     record_before[0] = record[0];
     record_before[1] = record[1];
     point_table(level, copy, count + 1);
-    if (!LVL(level, Help_Request, HelpRequestFn)(EE_TEXT_STRAFE_HELP, HELP_RECORD)) {
+    if (!LVL(level, help_request, HelpRequestFn)(EE_TEXT_STRAFE_HELP, HELP_RECORD)) {
         point_table(level, table, count);
         return 0;
     }

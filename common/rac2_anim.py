@@ -29,7 +29,7 @@ the executable; this is a transcription of it):
   output     R&C1's frame: 16-byte header (f32 rate, s16, u16 qwords, u16
              quaternion bytes = 8 * joints, u16 scale count, u16 translation
              offset, u16 translation count), 4 x s16 per joint, 8-byte scale
-             records, 8-byte translation records (editor/moby_anim.py keys())
+             records, 8-byte translation records (extractor/moby_anim.py keys())
 
   # R&C2 slot 4 (run) against R&C1's slot 4
   python common/rac2_anim.py [--openrac DIR] validate [--rac2 ISO] [--rac1 ISO]
@@ -50,8 +50,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 EDITOR = HERE / "openrac_editor"   # OpenRAC's disc readers, carried (common/deps.py)
-RAC2_ISO = "games/rac2/ntsc/baserom/SCUS_972.68.iso"   # in the OpenRAC checkout
-RAC1_ISO = "games/rac1/baserom/SCES_509.16.iso"
+RAC2_ISO = "baserom/SCUS_972.68.iso"   # in the OpenRAC checkout
+RAC1_ISO = "games/rac1/decomp/baserom/SCES_509.16.iso"
 SECTOR = 2048
 ARM_CLASSES = (1, 2)                   # R&C2's gun-arm classes: the right and the left arm
 
@@ -70,7 +70,7 @@ def wrap16(v: int) -> int:
 # --- R&C2 disc -------------------------------------------------------------------
 
 class Iso9660:
-    """Just enough ISO 9660 to find a file by path (as games/rac2/ntsc/tools/levels.py)."""
+    """Just enough ISO 9660 to find a file by path (as games/rac2/decomp/tools/levels.py)."""
 
     def __init__(self, path: Path):
         self.f = path.open("rb")

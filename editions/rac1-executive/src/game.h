@@ -1,6 +1,6 @@
 /* The game's resident data the edition reads and writes, declared as the game's own code declares it: by
  * name, with the linker supplying each address. The names and the Hero and PadState layouts are OpenRAC's
- * (games/rac1/include: names.h, structs/hero.h, structs/pad.h). A read through a name is `lui` + a load with
+ * (games/rac1/decomp/include: names.h, structs/hero.h, structs/pad.h). A read through a name is `lui` + a load with
  * the low half as its offset, the form retail's code has; the same read through an address literal costs an
  * `ori` more.
  *

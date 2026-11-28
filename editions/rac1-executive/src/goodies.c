@@ -191,7 +191,7 @@ static const u8 new_game_ids[3] = { 183, 184, 174 };
  * own copy). A widget's draw gets the widget, whose width and height
  * (+0x20, +0x24) are the box's in pixels. */
 DECLARE_LVL(GetIconFrame);       /* GetIconFrame(icon, frame) */
-DECLARE_LVL(HudSprite);          /* HudSprite(frame, x, y, w, h, alpha) */
+DECLARE_LVL(draw_hud_sprite);          /* draw_hud_sprite(frame, x, y, w, h, alpha) */
 DECLARE_LVL(SetupGifPaging);     /* SetupGifPaging(0): before a widget's own drawing */
 DECLARE_LVL(DoGifPaging);        /* DoGifPaging: after it */
 /* The menu system's record (D_001D5F70 in the title programs): + 0x154 the card's idle ticks. */
@@ -1771,7 +1771,7 @@ static void draw_badges(s32 program)
     for (i = 0, y = 4; i < MC_SLOTS; i++, y += row) {
         if (slots[i].rz.present && MC_SLOT_LEVEL(i) != -1) {
             s32 frame = LVL(program, GetIconFrame, IconFn)(EE_ICON_RANDOMIZER, 0);
-            LVL(program, HudSprite, SpriteFn)(frame, BADGE_X, y, BADGE_SIZE, BADGE_SIZE, 0x80);
+            LVL(program, draw_hud_sprite, SpriteFn)(frame, BADGE_X, y, BADGE_SIZE, BADGE_SIZE, 0x80);
         }
     }
 }

@@ -1,4 +1,4 @@
-"""Bounded readers for the containers on the PAL disc. Evidence: games/rac1/docs/ASSETS.md.
+"""Bounded readers for the containers on the PAL disc. Evidence: games/rac1/decomp/docs/ASSETS.md.
 
 Every reader checks sizes and offsets before using them and raises
 FormatError on anything outside the layouts we have evidence for.
@@ -41,6 +41,7 @@ def unpack(fmt: str, data: bytes, offset: int = 0) -> tuple:
 
 
 CLAMP_1 = 0x08  # the GS register an A+D quadword's address byte names
+ALPHA_1 = 0x42
 
 
 def gs_clamp(data: bytes, offset: int) -> int:
@@ -51,6 +52,18 @@ def gs_clamp(data: bytes, offset: int) -> int:
     if address != CLAMP_1:
         return 0
     return int(lo & 3 == 1) | int(hi & 3 == 1) << 1
+
+
+def gs_alpha_opaque(data: bytes, offset: int) -> bool:
+    """Whether an A+D ALPHA_1 quadword at offset blends to the source colour whatever the alphas:
+    (A - B) * C + D with A = B and D = Cs, or with C = FIX 0x80, A = Cs and B = D. The faces it
+    sets up are opaque, their texels' alpha weighing nothing (Up Your Arsenal's ties: 0x20, Cs).
+    False when the quadword is another register's."""
+    lo, hi, address = unpack("<iiB", data, offset)
+    if address != ALPHA_1:
+        return False
+    a, b, c, d = lo & 3, lo >> 2 & 3, lo >> 4 & 3, lo >> 6 & 3
+    return (a == b and d == 0) or (c == 2 and hi & 0xff == 0x80 and a == 0 and b == d)
 
 
 def wad(data: bytes, limit: int = 64 << 20) -> bytes:
@@ -202,6 +215,10 @@ class Texture:
 
     def png(self) -> bytes:
         """An indexed PNG with straight alpha in tRNS."""
+        # Keep the original GS alpha when scaling clips it. PCSX2 hashes the raw palette.
+        raw_alpha = bytes(self.palette[((i & ~0x18) | ((i & 8) << 1) | ((i & 0x10) >> 1)) * 4 + 3]
+                          for i in range(256))
+        raw = (png_chunk(b"orAC", raw_alpha),) if max(raw_alpha) > 0x80 else ()
         return png(self.width, self.height, 3, self.pixels,
                    png_chunk(b"PLTE", b"".join(bytes(c[:3]) for c in self.colours)),
-                   png_chunk(b"tRNS", bytes(c[3] for c in self.colours)))
+                   png_chunk(b"tRNS", bytes(c[3] for c in self.colours)), *raw)

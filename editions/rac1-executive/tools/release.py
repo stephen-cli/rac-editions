@@ -44,8 +44,8 @@ import payload  # noqa: E402
 # The payload as a rac-editions release carries it, for the desktop builder to bundle: the payload's files at
 # the archive's root (installer/README.md, "Releases").
 ZIP_NAME = "rac1-executive-payload.zip"
-RAC1_ISO = "games/rac1/baserom/SCES_509.16.iso"
-RAC2_ISO = "games/rac2/ntsc/baserom/SCUS_972.68.iso"
+RAC1_ISO = "games/rac1/decomp/baserom/SCES_509.16.iso"
+RAC2_ISO = "baserom/SCUS_972.68.iso"
 EXE_NAME = "SCES_509.16;1"
 
 
@@ -81,7 +81,7 @@ def windows_build_env(openrac: Path) -> dict:
 def build(openrac: Path) -> None:
     """The decompilation, the generated tables, the mod segment, the boot executable and the level-code
     patches, as the developer build makes them."""
-    pal = openrac / "games/rac1"
+    pal = openrac / "games/rac1/decomp"
     py = sys.executable
     run(py, COMMON / "deps.py", "check", "--openrac", openrac)
     env = windows_build_env(openrac) if os.name == "nt" else None
@@ -109,7 +109,7 @@ def build(openrac: Path) -> None:
     base = (modseg / "modseg.base").read_text().strip()
     run(py, "tools/boot_elf.py", "--segment", f"{base}:{modseg / 'modseg.bin'}", cwd=pal)
     run(py, HERE / "gen_frontend.py", *o, "patch-elf", pal / "build-sn/SCES_509.16")
-    run(py, HERE / "overlay_patch.py", "-o", ROOT / "build/overlay.tsv")
+    run(py, HERE / "overlay_patch.py", *o, "-o", ROOT / "build/overlay.tsv")
 
 
 def symbols(elf_path: Path) -> dict[str, tuple[int, int]]:
@@ -203,7 +203,7 @@ def main() -> int:
 
     with discs["rac1"].open("rb") as f:
         retail_exe = iso_image.read_file(f, EXE_NAME)
-    final = (args.openrac / "games/rac1/build-sn/SCES_509.16").read_bytes()
+    final = (args.openrac / "games/rac1/decomp/build-sn/SCES_509.16").read_bytes()
     exe = exe_words(retail_exe, base, real, final)
 
     out = args.out

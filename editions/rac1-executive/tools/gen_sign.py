@@ -397,7 +397,7 @@ def enclosing_sphere(points):
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--rac1", type=Path, default=ROOT.parents[2] / "OpenRAC/games/rac1/baserom/SCES_509.16.iso",
+    ap.add_argument("--rac1", type=Path, default=ROOT.parents[2] / "OpenRAC/games/rac1/decomp/baserom/SCES_509.16.iso",
                     help="the PAL disc")
     ap.add_argument("--rac-moby", type=Path, default=core_tools.tool("rac-moby"),
                     help="the installer core's moby class tool")

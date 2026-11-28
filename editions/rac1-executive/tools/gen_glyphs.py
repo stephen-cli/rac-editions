@@ -25,7 +25,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 EDITOR = HERE.parents[2] / "common/openrac_editor"   # OpenRAC's disc readers, carried (common/deps.py)
-RAC1_ISO = "games/rac1/baserom/SCES_509.16.iso"   # in the OpenRAC checkout
+RAC1_ISO = "games/rac1/decomp/baserom/SCES_509.16.iso"   # in the OpenRAC checkout
 
 CELL_W, CELL_H = 24, 16
 BUTTON_V = 0x60                     # the button glyphs' row

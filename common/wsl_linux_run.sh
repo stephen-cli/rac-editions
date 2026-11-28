@@ -1,5 +1,5 @@
 #!/bin/sh
-# WSL side of EE_GAS210 / EE_DTLS29_AS on Windows (games/rac1's tools/gas210.py
+# WSL side of EE_GAS210 / EE_DTLS29_AS on Windows (games/rac1/decomp's tools/gas210.py
 # and tools/dtls29_as.py): run a Linux toolchain program with its arguments'
 # backslashes turned into slashes. The launchers pass Windows paths
 # (pathlib on Windows writes build-sn\core\X.o), which Linux would take as

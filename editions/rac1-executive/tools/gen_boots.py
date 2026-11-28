@@ -54,8 +54,8 @@ REBIND = ("0", "1", "-950", "-1250")
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     openrac = ROOT.parents[2] / "OpenRAC"
-    ap.add_argument("--rac1", type=Path, default=openrac / "games/rac1/baserom/SCES_509.16.iso")
-    ap.add_argument("--rac2", type=Path, default=openrac / "games/rac2/ntsc/baserom/SCUS_972.68.iso")
+    ap.add_argument("--rac1", type=Path, default=openrac / "games/rac1/decomp/baserom/SCES_509.16.iso")
+    ap.add_argument("--rac2", type=Path, default=openrac / "baserom/SCUS_972.68.iso")
     ap.add_argument("--rac-moby", type=Path, default=core_tools.tool("rac-moby"),
                     help="the installer core's moby class tool")
     ap.add_argument("--rac-wad", type=Path, default=core_tools.tool("rac-wad"), help="the installer core's WAD codec")

@@ -8,11 +8,11 @@ and the planet banner through ShowPlanetBanner (func_L00_00263DB0); the
 givers autosave with memcard_Save (func_0020BFC8), which serialises the
 inventory the moment it is called (a Gold Bolt spot's, inside GoldBoltUpdate,
 func_L01_00309078, comes once its flag is set); the Gold Weapons' vendor counts
-the bolts with count_nonzero_entries_up_to_40 (func_002160E0); the vendor
+the bolts with count_gold_bolts (func_002160E0); the vendor
 builds its list with VendorBuildItemList (func_L00_0029B770) on opening and
 after each purchase, and shows the item through LoadMobyClassResources
 (func_00205270) in Vendor_InitItemDisplay; a giver's own banner after its
-GiveItem is a ShowBanner call in the same function; the save pages' slot
+GiveItem is a queue_dialogue_message call in the same function; the save pages' slot
 list (Pause_DrawSaveSlots, func_00224C30) ends its drawing with DoGifPaging
 (func_001F4748), where the pause menu's Randomizer badges go; the moby
 update loop (MobyUpdateLoop, func_00213C78) calls every moby's update at
@@ -56,7 +56,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 
 GIVE_ITEM = "func_L00_002618D8"
-SHOW_BANNER = "func_L00_00264DB8"       # ShowBanner(text, ticks): GiveItem's own call shows the item's banner
+SHOW_BANNER = "func_L00_00264DB8"     # queue_dialogue_message(text, ticks): GiveItem's own call shows the item's banner
 UNLOCK_PLANET = "func_L00_00261848"
 PLANET_BANNER = "func_L00_00263DB0"
 GOLD_BOLT = "func_L01_00309078"
@@ -128,7 +128,7 @@ def jal(target):
 def roles(openrac: Path) -> dict:
     """function name -> {oClass: set(levels)} from names.tsv's UpdateMoby roles."""
     out = {}
-    for line in (openrac / "games/rac1/config/overlays/names.tsv").read_text().splitlines():
+    for line in (openrac / "games/rac1/decomp/config/overlays/names.tsv").read_text().splitlines():
         if line.startswith("#") or "\t" not in line:
             continue
         name, role_list = line.split("\t", 1)
@@ -225,7 +225,7 @@ def sites(lv: Level) -> dict:
            "vendor_list": lv.calls(lv.place[BUILD_LIST]),
            "slots_end": []}
     # the givers' own banners after their GiveItem (Al's "You got the Heli-Pack upgrade!"): every
-    # ShowBanner call in a function that holds a GiveItem or UnlockPlanet call
+    # queue_dialogue_message call in a function that holds a GiveItem or UnlockPlanet call
     for kind in ("give_item", "unlock_planet"):
         for addr in out[kind]:
             bounds = lv.function_bounds(addr)
@@ -364,7 +364,7 @@ INFOBOT_WORD = 0x4E7C                   # "Infobot": redacted in an infobot chec
 LANGUAGE_TABLES = (0, 2, 3, 4, 5)       # the text table's sub-tables, which are the game's language ids
 ITEM_COUNT = 37
 BANNER_MAX = 60                         # a name or an infobot banner; src/randomizer_text.c's buffers hold more
-RAC1_ISO = "games/rac1/baserom/SCES_509.16.iso"   # in the OpenRAC checkout
+RAC1_ISO = "games/rac1/decomp/baserom/SCES_509.16.iso"   # in the OpenRAC checkout
 NO_WORD = 0xFFFF                        # a table entry with no word: src/randomizer_text.c NO_WORD
 
 
@@ -414,7 +414,7 @@ def item_name_ids(openrac: Path) -> list[int]:
     """The name text id of each item record (0-36), from level 1's data."""
     import struct
     import gen_items
-    pal = openrac / "games/rac1"
+    pal = openrac / "games/rac1/decomp"
     base, d = gen_items.level_record(pal, 1)
     table = gen_items.find_items(pal, 1)["table"]
     return [struct.unpack_from("<I", d, table + 0x4C * i - base)[0] & 0xFFFF for i in range(ITEM_COUNT)]
@@ -471,7 +471,7 @@ GAME_GP = 0x166D00
 # (D_001A2F40[planet], ended by flags & 4): +0x02 the node whose status shows the marker, +0x06/+0x08 the
 # texture and frame, +0x0A the label text. Every level program carries the same tables, relocated, so they are
 # read once from the executable.
-EXECUTABLE = "games/rac1/baserom/SCES_509.16"   # in the OpenRAC checkout
+EXECUTABLE = "games/rac1/decomp/baserom/SCES_509.16"   # in the OpenRAC checkout
 MISSION_LISTS, MAP_ICON_LISTS = 0x1A2EF0, 0x1A2F40
 NODE_SIZE = ICON_SIZE = 0x28
 ICON_LIST_END = 0x4
@@ -616,7 +616,7 @@ def gadget_sizes(openrac: Path) -> dict[int, int]:
     from level import SECTION_NAMES
     from overlay_patch import level_data_ranges, SECTOR
     from level_data import parts
-    iso = openrac / "games/rac1/baserom/SCES_509.16.iso"
+    iso = openrac / "games/rac1/decomp/baserom/SCES_509.16.iso"
     lba, sectors = level_data_ranges(iso)[1]
     with iso.open("rb") as f:
         f.seek(lba * SECTOR)

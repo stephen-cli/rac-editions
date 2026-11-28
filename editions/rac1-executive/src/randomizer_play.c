@@ -58,7 +58,7 @@ DECLARE_LVL(grant_inventory_item);             /* GiveItem(item_id, flag) */
 DECLARE_LVL(unlock_planet);                    /* unlock_planet(planet) */
 DECLARE_LVL(queue_planet_unlock_message);      /* ShowPlanetBanner(planet) */
 DECLARE_LVL(memcard_Save);                     /* memcard_Save(slot, flags) */
-DECLARE_LVL(count_nonzero_entries_up_to_40);   /* count_nonzero_entries_up_to_40: the Gold Bolts collected */
+DECLARE_LVL(count_gold_bolts);   /* count_gold_bolts: the Gold Bolts collected */
 DECLARE_LVL(DeleteMoby);                       /* DeleteMoby(moby) */
 DECLARE_LVL(init_level_runtime_state);         /* a level's load, a reload of the same level too */
 typedef void (*GiveFn)(s32, s32);
@@ -135,8 +135,8 @@ static s32 last_item;                   /* and its item */
 static s32 granted = -1;                /* the check collected during the moby update under way, -1 none */
 
 /* The Nanotech vendor (NanotechVendorUpdate, nanotech_upgrade_vendor_update) sets the upgrade's flag at the purchase,
- * and on a later update autosaves and shows "Premium Nanotech acquired" (or the Ultra's) through ShowBanner, which
- * would replace the banner of the item its check gave. That ShowBanner call is hooked too (tools/gen_randomizer.py,
+ * and on a later update autosaves and shows "Premium Nanotech acquired" (or the Ultra's) through queue_dialogue_message, which
+ * would replace the banner of the item its check gave. That queue_dialogue_message call is hooked too (tools/gen_randomizer.py,
  * FLAG_BANNER_FUNCTIONS) and shows the Randomizer's banner for the check instead. */
 #define TEXT_PREMIUM_BOUGHT 0x271C
 #define TEXT_ULTRA_BOUGHT   0x271D
@@ -430,7 +430,7 @@ void ee_rz_unlock_planet_c(s32 planet, s32 L)
     rz_play_collect(check, L);
 }
 
-/* ShowBanner(text, ticks) inside GiveItem, and in a giver's own function (Al's "You got the Heli-Pack upgrade!"
+/* queue_dialogue_message(text, ticks) inside GiveItem, and in a giver's own function (Al's "You got the Heli-Pack upgrade!"
  * right after his GiveItem, the Rilgar race's "You won a Platinum Zoomerator!" right after its flag, the Nanotech
  * vendor's after its autosave, Blarg Station's Hydrodisplacer sequence after its scene): the Randomizer's banner
  * for the item it is giving, or gave this frame, or the special item's check its giver has just set the flag of,
@@ -464,7 +464,7 @@ void ee_rz_item_banner_c(s32 text, s32 ticks, s32 L)
             return;
         }
     }
-    LVL(L, ShowBanner, BannerFn)(text, ticks);
+    LVL(L, queue_dialogue_message, BannerFn)(text, ticks);
 }
 
 /* ShowPlanetBanner(planet): none for a planet whose unlock was a check just redirected; the Randomizer's own banner
@@ -523,7 +523,7 @@ s32 ee_rz_gold_count_c(s32 L)
     if (active) {
         return ee_rz_gold_received();
     }
-    return LVL(L, count_nonzero_entries_up_to_40, CountFn)();
+    return LVL(L, count_gold_bolts, CountFn)();
 }
 
 /* --- the O2 Mask early ----------------------------------------------------------------------------------------- */

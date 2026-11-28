@@ -23,7 +23,7 @@
 #ifndef MODSEG_H
 #define MODSEG_H
 
-/* OpenRAC's decompilation (games/rac1/include): the fixed-width types (u64 is 64-bit with the game's
+/* OpenRAC's decompilation (games/rac1/decomp/include): the fixed-width types (u64 is 64-bit with the game's
  * compiler) and the game's readable names. A name is a macro for the symbol the linker sees
  * (`#define msg_string func_001FE540`), so the edition's code names the game's functions as the
  * decompilation does, and the build still reads each address from the symbol. A symbol OpenRAC has
@@ -368,7 +368,7 @@ void ee_rz_pause_open(s32 L);                               /* the pause menu op
 #define EE_KILLS_SLOTS      126
 #define EE_KILLS_BYTES      (2 * EE_KILLS_SLOTS)
 #define EE_SITE_DEATH_REPORT 0x4C   /* SetDeathBits + 0x4C: jal STUB_printf(format, class, save id, bolts, ...) */
-#define EE_SITE_DREK_FALLEN  0x2D74 /* drek_final_boss_robot_update + 0x2D74: jal StartCutscene(3), the mech's fall */
+#define EE_SITE_DREK_FALLEN  0x2D74 /* drek_final_boss_robot_update + 0x2D74: jal start_scene(3), the mech's fall */
 #define EE_SITE_GADGEBOT_DEATH 0x210 /* update_gadgebot_damage_target_and_glow + 0x210: jal random_integer_below(2) */
 #define EE_SITE_TURRET_STUN  0x9C   /* the Umbris turret's update + 0x9C: jal SetDeathBits(turret, 0, -1), a stun */
 #define EE_SITE_TIME_WARP    0xCC   /* process_global_state_flags + 0xCC: jal memcard_RestoreGame(the snapshot) */

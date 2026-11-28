@@ -109,7 +109,7 @@ def vendor(deps: dict, dirs: dict[str, Path]) -> int:
     (out / "README.md").write_text(
         "# OpenRAC's disc readers\n\n"
         f"Copied unchanged from OpenRAC at commit `{pin}`\n"
-        f"({dep['url']}): the readers in its `editor/`, at the top here, under the\n"
+        f"({dep['url']}): the readers in its `extractor/`, at the top here, under the\n"
         "MIT license ([LICENSE](LICENSE)); the `tools/openrac_common` helpers they\n"
         "import and the `games/*/game.json` manifests they read, under the GNU GPL v3\n"
         "or later, as rac-editions is. The editions' tools import these instead of an\n"

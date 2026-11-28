@@ -71,7 +71,7 @@ def hi(addr: int) -> int:
 
 def catalogue(openrac: Path) -> dict:
     places = {}
-    for line in (openrac / "games/rac1/config/overlays/functions.tsv").read_text().splitlines():
+    for line in (openrac / "games/rac1/decomp/config/overlays/functions.tsv").read_text().splitlines():
         if line.startswith("#"):
             continue
         p = line.split("\t")
@@ -85,7 +85,7 @@ def catalogue(openrac: Path) -> dict:
 
 
 def find_level(openrac: Path, level: int, cat: dict, carry_site: int, autoslot_site: int) -> dict:
-    pal = openrac / "games/rac1"
+    pal = openrac / "games/rac1/decomp"
     m = json.loads((pal / f"baserom/overlays/level_{level:02d}/manifest.json").read_text())
     recs = {r["name"]: (r["address"], (pal / f"baserom/overlays/level_{level:02d}/{r['name']}.bin").read_bytes())
             for r in m["records"] if r["name"] in ("text", "data")}

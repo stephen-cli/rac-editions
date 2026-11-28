@@ -80,7 +80,7 @@ DECLARE_LVL(font_print_right_small);  /* the small font, its right edge at x */
 DECLARE_LVL(measure_text_width);      /* measure_text_width(text, limit, font): the width in a font's glyph table */
 DECLARE_LVL_DATA(small_font_metrics); /* the small font's glyph table */
 DECLARE_LVL(font_print_window_regular);   /* font_print_window_regular(region, colour, text, limit): wrapped and clipped */
-DECLARE_LVL(draw_hud_rect_blended);   /* a filled rectangle (x0, y0, x1, y1, colour, 0) */
+DECLARE_LVL(append_screen_rect_packet);   /* a filled rectangle (x0, y0, x1, y1, colour, 0) */
 DECLARE_LVL(DrawTexturedQuad);        /* DrawTexturedQuad(x, y, w, h, u, v, uw, vh, colour, tex0) */
 DECLARE_LVL(load_texture_file);       /* load_texture_file(file): queues its upload, returns its TEX0 */
 DECLARE_LVL(start_audio_stream_read); /* start_audio_stream_read(to, sector, sectors): 0 if it did not start */
@@ -249,7 +249,7 @@ void ee_monsterpedia_turret_stun(void *moby, s32 flags, s32 path)
 /* Drek's fight (Veldin's last level). Neither Drek's mech nor the gadgebots it launches die through
  * SetDeathBits, so each is counted where its own update decides the death.
  *
- * The mech (drek_final_boss_robot_update): its state 0x1B starts the cutscene of its fall with StartCutscene(3),
+ * The mech (drek_final_boss_robot_update): its state 0x1B starts the cutscene of its fall with start_scene(3),
  * once per win, and hands the arena back for the slam on the Deplanetizer's lock. The count is taken there, so
  * the entry is on the page while the player still stands in the arena.
  *
@@ -258,7 +258,7 @@ void ee_monsterpedia_turret_stun(void *moby, s32 flags, s32 path)
 #define VELDIN_2            18
 #define CLASS_DREK_MECH     1422    /* MOBY_CLASS_DREK_FINAL_BOSS_ROBOT */
 #define CLASS_GADGEBOT      1906    /* MOBY_CLASS_GADGEBOT_1906 */
-DECLARE_LVL(StartCutscene);
+DECLARE_LVL(start_scene);
 DECLARE_LVL(random_integer_below);
 DECLARE_LVL(memcard_RestoreGame);
 typedef void (*CutsceneFn)(s32);
@@ -268,7 +268,7 @@ typedef void (*RestoreFn)(s32);
 void ee_monsterpedia_drek_fallen(s32 cutscene)
 {
     ee_monsterpedia_kill(0, CLASS_DREK_MECH);
-    LVL(VELDIN_2, StartCutscene, CutsceneFn)(cutscene);
+    LVL(VELDIN_2, start_scene, CutsceneFn)(cutscene);
 }
 
 s32 ee_monsterpedia_gadgebot_death(s32 choices)
@@ -468,7 +468,7 @@ static s32 page_update(MenuScreen *box)
 /* A bar filled to VALUE of 100, as the Sound page frames its sliders. */
 static void draw_bar(s32 L, s32 left, s32 top, s32 right, s32 bottom, s32 value)
 {
-    RectFn rect = LVL(L, draw_hud_rect_blended, RectFn);
+    RectFn rect = LVL(L, append_screen_rect_packet, RectFn);
     rect(left, top, right, bottom, COLOUR_TRACK, 0);
     rect(left + 2, top + 2, right - 2, bottom - 2, COLOUR_BED, 0);
     if (value > 0) {

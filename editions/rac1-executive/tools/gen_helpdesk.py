@@ -105,7 +105,7 @@ def emit_c(lines: list[dict], path: Path) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--openrac", type=Path, default=ROOT.parents[2] / "OpenRAC")
-    ap.add_argument("--iso", type=Path, help="the PAL disc image (default: OpenRAC's games/rac1/baserom)")
+    ap.add_argument("--iso", type=Path, help="the PAL disc image (default: OpenRAC's games/rac1/decomp/baserom)")
     ap.add_argument("--recipes", type=Path, default=ROOT / "audio/helpdesk.json")
     ap.add_argument("-o", "--out", type=Path, default=ROOT / "build/helpdesk")
     ap.add_argument("--c-out", type=Path, default=ROOT / "build/modseg/gen_helpdesk.c")
@@ -119,7 +119,7 @@ def main() -> int:
     for e in lines:
         if e["use"] not in USES or (e["use"] == "future") != (e.get("replaces") is not None):
             raise SystemExit(f"slot {e['slot']}: use {e['use']!r} with replaces {e.get('replaces')!r}")
-    iso = args.iso or args.openrac / "games/rac1/baserom/SCES_509.16.iso"
+    iso = args.iso or args.openrac / "games/rac1/decomp/baserom/SCES_509.16.iso"
     vags = disc_lines(iso, {c["line"] for e in lines for c in e["clips"]})
     for e in lines:
         for c in e["clips"]:

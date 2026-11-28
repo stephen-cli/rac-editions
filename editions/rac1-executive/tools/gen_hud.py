@@ -4,7 +4,7 @@ The edition's HUD icons: the Charge Boots icon's pixels, and the Sound
 page's orange Movie volume bar's palette, for the resident segment.
 
 HUD icons are entries of the HUD header (table of contents group 0x14F8, 3
-sectors; OpenRAC's games/rac1/docs/ASSETS.md): an icon table {id, frame
+sectors; OpenRAC's games/rac1/decomp/docs/ASSETS.md): an icon table {id, frame
 count, first frame}, frame references {palette page, image page}, and page
 tables {source address, GS block, log2 width, log2 height} whose source
 addresses are offsets into the HUD banks until LinkHudBank adds a bank's
@@ -51,7 +51,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 EDITOR = HERE.parents[2] / "common/openrac_editor"   # OpenRAC's disc readers, carried (common/deps.py)
 ROOT = HERE.parent
-RAC1_ISO = "games/rac1/baserom/SCES_509.16.iso"   # in the OpenRAC checkout
+RAC1_ISO = "games/rac1/decomp/baserom/SCES_509.16.iso"   # in the OpenRAC checkout
 SECTOR = 2048
 ICON_ID = 0xEA84                # ICON_BASE + item 36 (tools/gen_items.py)
 ICON_GRINDBOOTS = 0xEA7D

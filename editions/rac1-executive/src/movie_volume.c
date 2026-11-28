@@ -69,7 +69,7 @@ DECLARE_LVL(font_print_right);        /* font_print_right(x, y, colour, text, li
 DECLARE_LVL(FontPrintLarge);          /* FontPrintLarge(x, y, colour, text, limit) */
 DECLARE_LVL(GetIconFrame);            /* GetIconFrame(icon, sub) */
 DECLARE_LVL(draw_hud_sprite_rect);    /* a textured HUD quad, coordinates in 1/16 pixel */
-DECLARE_LVL(draw_hud_rect_blended);   /* a filled rectangle */
+DECLARE_LVL(append_screen_rect_packet);   /* a filled rectangle */
 DECLARE_LVL_DATA(menu_state);         /* D_001D5F70: +4 the current page, +8 the next, +0x124 the close lock */
 
 
@@ -263,8 +263,8 @@ s32 ee_sound_draw_c(MenuScreen *box, s32 L)
             if (frame == 0) {          /* the movie bar's icon missing: green, as retail drew this volume */
                 frame = LVL(L, GetIconFrame, FrameFn)(ICON_SLIDER, r == ROW_MUSIC ? 9 : 8);
             }
-            LVL(L, draw_hud_rect_blended, RectFn)(cx + 7, y - 8, width - 0x3F, y + 8, 0x80696969u, 0);
-            LVL(L, draw_hud_rect_blended, RectFn)(cx + 9, y - 6, width - 0x41, y + 6, 0x80383838u, 0);
+            LVL(L, append_screen_rect_packet, RectFn)(cx + 7, y - 8, width - 0x3F, y + 8, 0x80696969u, 0);
+            LVL(L, append_screen_rect_packet, RectFn)(cx + 9, y - 6, width - 0x41, y + 6, 0x80383838u, 0);
             LVL(L, draw_hud_sprite_rect, QuadFn)(frame, (cx + 9) << 4, (y - 6) << 4, (cx + 8 + length) << 4,
                                                  (y + 5) << 4, 0, 0xA0, 0x1F0, 0x150, 0x80);
         }

@@ -51,7 +51,7 @@ DECLARE_LVL_DATA(mobys_end);
 
 DECLARE_LVL(GetIconFrame);   /* GetIconFrame(icon, frame) */
 DECLARE_LVL(msg_string);     /* msg_string(id) */
-DECLARE_LVL(ShowBanner);     /* ShowBanner(text, ticks) */
+DECLARE_LVL(queue_dialogue_message);     /* queue_dialogue_message(text, ticks) */
 typedef s32 (*IconFn)(s32, s32);
 typedef const char *(*MsgFn)(s32);
 typedef void (*BannerFn)(s32, s32);

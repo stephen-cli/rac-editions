@@ -932,7 +932,7 @@ multiples of 4); every R&C1 scale and translation record present with the
 same values, R&C2 adding rest-pose records R&C1 leaves implicit.
 
 **In the edition.** `tools/release.py` runs `rac2_anim.py emit 0x14`, which
-reads the owner's R&C2 disc (`games/rac2/ntsc/baserom/SCUS_972.68.iso`)
+reads the owner's R&C2 disc (`baserom/SCUS_972.68.iso`)
 and writes `build/modseg/gen_anim.c`: the 30 frames (1264 bytes each) and
 the sequence header with their addresses, 37 KB in the mod segment (now 56
 KB at 0xA0000). The run animation hook installs the header in slot 140 of
@@ -1560,7 +1560,7 @@ equipped slot cleared, and 0x26, `hero_switch_item`'s "no item", made
 pending if Ratchet wears them: saves from earlier builds own and wear
 them). Once set, `ee_charge_cheat_frame` blanks entry 8 of the loaded
 level's table at the start of every frame, so the sequence cannot switch
-the cheat off again, and the detector's `ShowBanner` call (`banner_site`)
+the cheat off again, and the detector's `queue_dialogue_message` call (`banner_site`)
 goes to `ee_charge_banner_hook`, which shows the edition's text 0x5409,
 "Charge Boots unlocked", for the unlock instead of the generic cheat-on
 banner. Verified (the owner's Novalis save, the detector's gate set in RAM
@@ -1645,7 +1645,7 @@ level) goes through a per-level stub `ee_cheats_update_NN` as well, and
 frame's sync, which now also clears the menu's boots slot when it holds the
 Charge Boots and they are switched off. 19 words.
 
-**The banner.** The detector's ShowBanner hook and text 0x5409 are gone (19
+**The banner.** The detector's queue_dialogue_message hook and text 0x5409 are gone (19
 words fewer); the detector shows its own 0x4FBE, "Cheat Enabled", as for
 every cheat.
 
@@ -2791,7 +2791,7 @@ in play (both layouts; see "x5: L2 and R2 reach the game outside play"), and
 in Future not as Giant Clank, who looks with L2 as in retail.
 
 **The prompts (src/control_prompts.c).** The game keeps no record of whether
-a prompt is about a weapon or a gadget: a help request (Help_Request) carries
+a prompt is about a weapon or a gadget: a help request (help_request) carries
 only the string id, and the item table puts weapons and gadgets in the same
 (hand) slot. So the prompts are listed by string id: 7 weapon prompts
 (Circle -> R1), 19 crouch and 1 jets prompt (R1 -> R2), and the three that
@@ -3460,7 +3460,7 @@ comparison true, so the popup stays open for the whole line.
 **The strafing help (src/strafe_help.c).** Entering the pause menu (game
 mode 3) notes the Strafing setting; returning straight to play (mode 0)
 with it now on and the help not yet seen makes the help pending until the
-HelpDesk is free. Help_Request (func_L00_00203F20) takes a string id and a
+HelpDesk is free. help_request (func_L00_00203F20) takes a string id and a
 slot of the saved help records (D_00141A68, 148 records of {u16 count, u16
 best time, u32 level bits}), and Help_Update then looks the id up in the
 loaded table. The edition's string is in no level's table, and a level's
@@ -3763,7 +3763,7 @@ block shows as "Paradox: This message does not exist", which is what every
 shuffled grant showed in the owner's first play; the bare item names of
 the second build and the retail sentences of the third were replaced by
 these at the owner's request (2026-10-24). GiveItem's own banner (its call
-of ShowBanner, hooked in every level) and UnlockPlanet's planet banner
+of queue_dialogue_message, hooked in every level) and UnlockPlanet's planet banner
 show the Randomizer's text while it is giving.
 Each check gives once; the record keeps the collected checks and the items
 received (record version 2, 160 bytes). A retail save, or a Randomizer save
@@ -3782,7 +3782,7 @@ scrap merchant, Quartu's scientist, ...), often followed by ShowPlanetBanner
 (func_L00_00263DB0), and a giver may show a banner of its own right after
 its GiveItem (Al: "You got the Heli-Pack upgrade!", Helga: "You've
 purchased a Swingshot!"), which with the check redirected named the wrong
-item (the owner's fifth round): every ShowBanner call in a function that
+item (the owner's fifth round): every queue_dialogue_message call in a function that
 holds a GiveItem or UnlockPlanet call is hooked too, and shows the
 Randomizer's banner for the check collected this frame instead (banner_due,
 cleared at each frame start); a Gold Bolt sets its spot's flag
@@ -3809,7 +3809,7 @@ are written by tools/gen_rz_hooks.py. (Entries below dated before
 
 **The hooks.** tools/gen_randomizer.py scans each level's code for every
 `jal` of GiveItem, UnlockPlanet, ShowPlanetBanner and the gold bolt count
-(count_nonzero_entries_up_to_40, func_002160E0, which GetUnspentGoldBolts
+(count_gold_bolts, func_002160E0, which GetUnspentGoldBolts
 sums for the Gold Weapons' vendor), every memcard_Save call (the givers'
 autosaves, among them GoldBoltUpdate's, and the ship's at a planet change),
 and the moby update loop's call of a moby's update
@@ -4084,7 +4084,7 @@ panel's base point plus a per-item offset, 0x30 an item at `D_001C8C20`,
 LEVEL_DATA vendor_pose, plus its price-line lift once, twice with the
 Persuader's prices), off-centre for a chicken; the hook now takes that
 offset back out, turned into the world by the vendor camera's matrix
-(matrix_mul_vec3). The owner found the result good but a little low: the
+(transform_vector_by_basis). The owner found the result good but a little low: the
 chicken now comes down 0.15 rather than 0.35. The hologram in the beam is
 re-posed every frame by VendorMenuUpdate (func_L00_0029D988), which copies
 the item's tilt (x, y) from its table and the spin (z), then calls the
@@ -4487,7 +4487,7 @@ them.
 **The Nanotech vendor's banner.** NanotechVendorUpdate (func_L10_002E9718)
 sets the upgrade's flag at the purchase, which gives the check's item and
 its banner, then on a later update autosaves and shows "Premium Nanotech
-acquired" (0x271C, or 0x271D) through ShowBanner, which replaced the
+acquired" (0x271C, or 0x271D) through queue_dialogue_message, which replaced the
 item's banner. That call is now hooked (tools/gen_randomizer.py,
 FLAG_BANNER_FUNCTIONS) and shows the Randomizer's banner for the check
 bought. Tested in PCSX2: a Premium Nanotech check holding Gaspar's infobot
@@ -4631,7 +4631,7 @@ the real Zoomerator, the check stayed uncollected, and the banner read
 "You won a Platinum ???!" (its name redacted, as the check's). The class
 is a giver now (tools/gen_randomizer.py GIVER_FUNCTIONS): under the view
 its flag test at the race's start reads the check, and the flag it sets
-at a win is the check collected. Its ShowBanner calls are hooked
+at a win is the check collected. Its queue_dialogue_message calls are hooked
 (FLAG_BANNER_FUNCTIONS): a banner shown while a special item's byte has
 turned 1 under the view collects that check on the spot, with the
 Randomizer's "You won a ...!" for the seed's item. A save whose race was
@@ -4993,7 +4993,7 @@ y -1.2..1.2, z 0.2..2.4; the other weapons' are not measured); the first clear
 facing is taken, or the least blocked. The vendor moby is placed so the
 game's own staging lands on the find (the offset is read through the
 `addiu $a1, $gp, offset` at + 0x80 of each level's start_vendor_exit_cutscene).
-Once play resumes, `Hero_ResetToPosition` (func_L00_00217718, camera reset)
+Once play resumes, `set_race_camera` (func_L00_00217718, camera reset)
 puts Ratchet back where he took the weapon, facing as he did, as Kerwan's
 taxis put him at a stop.
 
@@ -5340,7 +5340,7 @@ Mode, whose carry-over resets the level pages: each playthrough fills the page a
 
 **Drek's fight.** Neither Drek's mech (class 1422) nor the gadgebots it launches (class 1906) die through
 SetDeathBits, so each is counted where its own update decides the death, on level 18 only. The mech's update
-(drek_final_boss_robot_update, `func_L18_002F4050`) starts the cutscene of its fall with StartCutscene(3) in its
+(drek_final_boss_robot_update, `func_L18_002F4050`) starts the cutscene of its fall with start_scene(3) in its
 state 0x1B, once per win, and then hands the arena back for the slam on the Deplanetizer's lock: that call, at
 + 0x2D74 (`EE_SITE_DREK_FALLEN`), goes to `ee_monsterpedia_drek_fallen`, so the entry is on the page while the
 player still stands in the arena. A gadgebot's hit handling (update_gadgebot_damage_target_and_glow,
@@ -5389,7 +5389,7 @@ a unit up 1/42.7 (measured on the Goodies page's boxes), which places the boxes 
 title is a copy of the Goodies title label; the rest are drawn with the menus' routines: FontPrintLarge,
 FontPrintSmall, FontPrintCenter and FontPrintCenterLarge, font_print_window_regular for the wrapped and clipped
 description (measured first; a longer one scrolls as the menus' labels do, draw_menu_label: 3/16 of a pixel a
-frame from half the box down, followed by itself after three lines' gap), draw_hud_rect_blended
+frame from half the box down, followed by itself after three lines' gap), append_screen_rect_packet
 for the bars in the Sound page's slider colours, and load_texture_file with DrawTexturedQuad for the picture.
 
 **Reading the disc.** The page's enter takes two of the menu's stream buffers, one for the index and one for

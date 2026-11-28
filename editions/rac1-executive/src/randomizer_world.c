@@ -877,7 +877,7 @@ u32 ee_rz_model_room(s32 L)
  * level. Staged facing Ratchet from the find's middle, as before, the scene and its camera ran into whatever stood
  * there (the cliff at Eudora's Gold Bolt). Once play resumes, Ratchet goes back where he found the weapon if he
  * stood on ground there (a line STAGE_GROUND down from his feet hits), else onto the stage, facing as he did
- * (Hero_ResetToPosition, with the camera reset, as Kerwan's taxis put him at a stop): put back
+ * (set_race_camera, with the camera reset, as Kerwan's taxis put him at a stop): put back
  * in the air over that drop, he fell into the pit. The vendor moby is then deleted.
  *
  * Straight from play into the scene. Opening the menu is a shop's entrance: open_vendor_menu plays the vendor's
@@ -889,7 +889,7 @@ u32 ee_rz_model_room(s32 L)
  * the last frame of play holds while the scene streams and the scene cuts in with its own sound and music. */
 DECLARE_LVL(open_vendor_menu);       /* open_vendor_menu(vendor moby) */
 DECLARE_LVL(start_vendor_exit_cutscene);
-DECLARE_LVL(Hero_ResetToPosition);   /* Hero_ResetToPosition(position, rotation, state, reset camera) */
+DECLARE_LVL(set_race_camera);   /* set_race_camera(position, rotation, state, reset camera) */
 DECLARE_LVL(coll_line);              /* coll_line(from, to, flags, moby to ignore, hit out): nonzero on a hit */
 DECLARE_LVL(FadeToBlack);            /* FadeToBlack(frames) */
 DECLARE_LVL(Moby_PlaySound);         /* Moby_PlaySound(sound, flags, moby): the voice, -1 none */
@@ -937,7 +937,7 @@ static s32 vendor_item(s32 item)
     return (item >= RZ_SUCK_CANNON && item <= RZ_DECOY_GLOVE) || item == RZ_TAUNTER || item == RZ_DRONE_DEVICE;
 }
 
-/* Where Ratchet goes once a demo under way ends, and his turn when he found its weapon (Hero_ResetToPosition's
+/* Where Ratchet goes once a demo under way ends, and his turn when he found its weapon (set_race_camera's
  * quads): where he found it if he stood on ground there, else the stage. */
 static f32 demo_return[2][4] __attribute__((aligned(16)));
 
@@ -1132,7 +1132,7 @@ s32 ee_rz_vendor_sound_c(s32 sound, s32 flags, Moby *moby, s32 L)
 void rz_world_frame(s32 L)
 {
     if (demo_vendor != 0) {
-        LVL(L, Hero_ResetToPosition, ResetFn)(demo_return[0], demo_return[1], HERO_STATE_IDLE, 1);
+        LVL(L, set_race_camera, ResetFn)(demo_return[0], demo_return[1], HERO_STATE_IDLE, 1);
         if ((u16)demo_vendor->oclass == VENDOR_CLASS && (s8)demo_vendor->state >= 0) {
             LVL(L, DeleteMoby, DeleteFn)(demo_vendor);
         }
@@ -1272,7 +1272,7 @@ static u16 host_key(Moby *host)
 
 /* Blarg Station's shuttle (class 1109, ShuttleUpdate) ends its ride at the dormant Rilgar infobot
  * it wakes (ShuttleVars.infobot, the infobot's index), and in its state 6, once Ratchet is within 3.5 units of it
- * (across, not in height, before the infobot's own 1-unit touch), plays the arrival cutscene (StartCutscene 12),
+ * (across, not in height, before the infobot's own 1-unit touch), plays the arrival cutscene (start_scene 12),
  * deletes the infobot, unlocks Rilgar, sets level trigger 0 and goes on to the Rilgar infobot's video (movie 5)
  * and, with the Hoverboard owned, a second cutscene. With the check holding another item, or already collected,
  * that sequence played anyway, and the screen stayed black after it. So the shuttle's state 6 is taken first, a

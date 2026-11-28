@@ -87,7 +87,7 @@ def main() -> int:
     from level import load_level
 
     lists = []
-    with Disc(args.openrac / "games/rac1/baserom/SCES_509.16.iso") as disc:
+    with Disc(args.openrac / "games/rac1/decomp/baserom/SCES_509.16.iso") as disc:
         for info in disc.survey()["levels"]:
             lists.append((info["id"], enemy_uids(load_level(disc, info))))
     lists.sort()
