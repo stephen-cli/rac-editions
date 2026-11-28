@@ -200,9 +200,13 @@ def monsterpedia(at):
     SetDeathBits begins with a debug print of the dying moby (its class, save id and bolt value) through
     STUB_printf, which does nothing in a retail build. The call goes to ee_monsterpedia_kill, which takes the
     class from the print's arguments. It needs no level, so the call goes straight to the C function.
-    Level 18 adds the three calls of Drek's fight."""
+    Level 7 adds the Machinegun Turret's stun, which reports through SetDeathBits without dying, and level 18
+    the three calls of Drek's fight."""
     death = at("func_L00_002584A8") + site_offset("EE_SITE_DEATH_REPORT")
     patches = [(death, jal(at("func_001E9730")), jal(modseg_symbol("ee_monsterpedia_kill")))]
+    if at.level == 7:
+        patches.append((at("func_L07_0031B620") + site_offset("EE_SITE_TURRET_STUN"), jal(at("func_L00_002584A8")),
+                        jal(modseg_symbol("ee_monsterpedia_turret_stun"))))
     if at.level == 18:
         # Drek's fight: the mech and its gadgebots do not die through SetDeathBits, and going back in time
         # after the win restores the state saved before the fight. Each call goes to a function that counts

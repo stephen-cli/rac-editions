@@ -5290,11 +5290,11 @@ boxes: the title; the enemy's Health, Armor and Toughness bars, its size, its ho
 been killed; its picture; its name; its description, which scrolls round and round when it is longer than the box, starting half the box down; and the
 buttons, Circle and Cross for the previous and next enemy, Triangle to leave. Only enemies killed at least once
 are listed, in the table's order, as Going Commando skips an entry whose count is zero; with none the description
-box reads "No enemies defeated yet." Thirty entries so far: Horny Toad, Electroid, Birdbot, Peckbot, Sandshark,
+box reads "No enemies defeated yet." Thirty-five entries so far: Horny Toad, Electroid, Birdbot, Peckbot, Sandshark,
 Sandshark Nest, Constructo Bot, Robomutt, Sentry Robomutt, Blarg Commander, Blarg Heli-Commander, Mine Layer,
 Blarg Generator, Blarg Trooper, Sawbot, Axebot, Big Axebot, Blarg Space Commando, Alien Swarmer, Alien Snapper,
-Alien Queen, Amoeboid, Extermibot, Extermitank, Sharkigator, Bomb-o-matic, Homing Mine, Blargian Snagglebeast,
-Dark Gadge-Bot and Ultra Supreme Executive Chairman Drek-Mech (the last two without pictures
+Alien Queen, Amoeboid, Extermibot, Extermitank, Sharkigator, Bomb-o-matic, Homing Mine, Machinegun Turret,
+Blargian Snagglebeast, Scoutbot, Blarg Paratrooper, Cannonball Tank, Bolt Thief, Dark Gadge-Bot and Ultra Supreme Executive Chairman Drek-Mech (the last two without pictures
 yet). English only.
 
 **The entries.** `text/monsterpedia.tsv` holds a row per entry: its slot, name, the moby classes that count
@@ -5324,6 +5324,14 @@ and bolt value through STUB_printf (`func_001E9730`), which does nothing in a re
 words). It comes before SetDeathBits returns early for a moby the level did not place, so spawned enemies count.
 The hook needs no level, so it is entered directly, without a trampoline. A class in the table adds one to its
 entry's count, a u16 that stops at 9999. Kills count in every playthrough, the first included. This is a new call-site patch, one of the mechanisms AGENTS.md lists as debt.
+
+**The Machinegun Turret's stun.** No hit destroys Umbris's Machinegun Turret (class 1126): damage stuns it, it
+sinks and rises again. Its update (`func_L07_0031B620`) reports each stun with SetDeathBits(turret, 0, -1), as
+a death would be. That call, at + 0x9C (`EE_SITE_TURRET_STUN`, level 7 only), goes to
+`ee_monsterpedia_turret_stun`, which makes the call with the count held off, so the report and its bolts stay
+as retail's. The Morph-o-Ray turns a turret into a chicken through SpawnMoby270 (`func_L00_002CA728`), which
+reports the turret to SetDeathBits itself: that is the turret's only count. This is a new call-site patch, one
+of the mechanisms AGENTS.md lists as debt.
 
 **Where the counts are saved.** In the save's twentieth level page (`EE_KILLS_PAGE`, page offset 0x704, 126
 slots), which goes to the card with every full save and, after a kill, with the game's next autosave, like the
@@ -5452,6 +5460,21 @@ explodes on touching something or runs out of time is deleted without a report t
 their pictures, names and texts, the Snagglebeast's with a count written into RAM; its name fits its box. The
 Snagglebeast's kill is not seen to count: it reports to SetDeathBits when its last health goes
 (snagglebeast_update, state 14), and the fight was not played. Sharkigator class 35 is not seen in the level.
+
+The Machinegun Turret, added 2026-11-28, on a save loaded into Umbris. Before the stun's hook, a turret turned
+into a chicken with the Morph-o-Ray counted and so did a stun (played by hand). With the hook, two turrets
+stunned with the wrench (state 1 to 3) left the count at 0 and a Bomb-o-matic destroyed afterwards still added
+one to its own. The Morph-o-Ray's count with the hook in place and the turret's page are not tested.
+
+The four entries added 2026-11-28 for Batalia (Scoutbot 252, Blarg Paratrooper 1023, Cannonball Tank 253, Bolt
+Thief 452, 923, 1401), on a save loaded into it. Scoutbots and both Paratroopers add one each as they are
+destroyed. The tank's damage routine (`func_L08_002D5FA8`, called by its update on itself) has two stages: the
+first time its health runs out the turret comes off and the tank drives on with 6 health (state 99), and the
+second time it reports to SetDeathBits and is deleted. One tank taken through both with the Devastator, its
+health held low, counted nothing at the first stage and one at the second. Of three Bolt Thieves (452), the two
+destroyed added one each; the one that got away is deleted at the end of its escape path without a report
+(Batalia_BoltThiefUpdate, state 5) and does not count. The four pages show their pictures, names and texts.
+Bolt Thief classes 923 and 1401 are not in the level and are not tested.
 
 **Not tested.** The pictures' proportions in 4:3, the Challenge Mode
 carry-over of the counts, a retail game loading a save with counts, the installer core's copy-and-patch route,

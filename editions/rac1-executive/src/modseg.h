@@ -370,6 +370,7 @@ void ee_rz_pause_open(s32 L);                               /* the pause menu op
 #define EE_SITE_DEATH_REPORT 0x4C   /* SetDeathBits + 0x4C: jal STUB_printf(format, class, save id, bolts, ...) */
 #define EE_SITE_DREK_FALLEN  0x2D74 /* drek_final_boss_robot_update + 0x2D74: jal StartCutscene(3), the mech's fall */
 #define EE_SITE_GADGEBOT_DEATH 0x210 /* update_gadgebot_damage_target_and_glow + 0x210: jal random_integer_below(2) */
+#define EE_SITE_TURRET_STUN  0x9C   /* the Umbris turret's update + 0x9C: jal SetDeathBits(turret, 0, -1), a stun */
 #define EE_SITE_TIME_WARP    0xCC   /* process_global_state_flags + 0xCC: jal memcard_RestoreGame(the snapshot) */
 #define EE_TEXT_MONSTERPEDIA        0x5427  /* "Monsterpedia": the Help row and the page's title */
 #define EE_TEXT_MONSTERPEDIA_INFO   0x5428  /* the Help page's description of the row */

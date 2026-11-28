@@ -210,11 +210,16 @@ static s32 text_frames;             /* frames the description has been shown: it
 
 /* --- counting ---------------------------------------------------------------------------------------------- */
 
+static s32 stun_report;             /* SetDeathBits is running for a turret's stun: a report, not a death */
+
 /* SetDeathBits's debug print of a dying moby: its class counts towards its entry. */
 void ee_monsterpedia_kill(const char *format, s32 oclass)
 {
     const u16 *row;
     (void)format;
+    if (stun_report) {
+        return;
+    }
     for (row = ee_monsterpedia_classes[0]; row[0] != 0xFFFF; row += 2) {
         if (row[0] == (u16)oclass) {
             if (KILLS[row[1]] < KILLS_MOST) {
@@ -224,6 +229,21 @@ void ee_monsterpedia_kill(const char *format, s32 oclass)
             return;
         }
     }
+}
+
+/* The Machinegun Turret (Umbris, class 1126). No hit destroys it: two hits' worth of damage stun it, it sinks
+ * and rises again. Its update reports the stun through SetDeathBits(turret, 0, -1), as a death would be. That
+ * call comes here and is passed on, bolts and all, without a count. The Morph-o-Ray's own report, when it
+ * turns the turret into a chicken, is the turret's only count. */
+#define UMBRIS              7
+DECLARE_LVL(SetDeathBits);
+typedef void (*DeathFn)(void *, s32, s32);
+
+void ee_monsterpedia_turret_stun(void *moby, s32 flags, s32 path)
+{
+    stun_report = 1;
+    LVL(UMBRIS, SetDeathBits, DeathFn)(moby, flags, path);
+    stun_report = 0;
 }
 
 /* Drek's fight (Veldin's last level). Neither Drek's mech nor the gadgebots it launches die through
