@@ -4982,15 +4982,32 @@ the find when he takes it, so that turn came out as 0 every time: the demo
 played 4 units off in a fixed world direction, and at Eudora's Gold Bolt spot
 the scene and its camera ran into the cliff.
 
-The demo is now staged where Ratchet takes the item, turned until the camera
-sees him clear of the level (`stage_facing`): first with the camera on the
-side the play camera was, then 22.5 degrees more to either side in turn, 16
-facings in all. Each is tested with `coll_line` (func_L00_001EFFF0) from his
-chest to eight points that bound the demo camera's path with a wide margin
-(measured from `player_camera + 0x140` through the Blaster's, the
-Devastator's and the Glove of Doom's demos: x 0.2..3.8 ahead of him,
-y -1.2..1.2, z 0.2..2.4; the other weapons' are not measured); the first clear
-facing is taken, or the least blocked. The vendor moby is placed so the
+The demo is staged where Ratchet takes the item, turned toward the most room
+around him (`stage_facing`). The lines start from the floor under the find
+(`floor_below`, a line 10 units down): a find floats over its floor (Eudora's
+Gold Bolt by the ship 2.7 units over the slope), and the scene plays on the
+ground. One `coll_line` (func_L00_001EFFF0) in each of 16 directions, 22.5
+degrees apart, at the demo camera's middle height (1.6 units up) measures how
+far the level lets it go, up to 12 units; the point hit is in coll_line's
+result record (`LEVEL_DATA` `coll_hit`, + 0x20). The stage faces the middle of
+the widest run of neighbouring directions open to 12 units; where none is (a
+pit, a narrow ledge), the widest run open to 4.6 units, the camera's own
+reach; of runs as wide, the one nearest the play camera's side. The pick is
+then tested along the camera's path with `coll_line` from his chest to eight
+points that bound it with a wide margin (measured from `player_camera +
+0x140` through the Blaster's, the Devastator's and the Glove of Doom's demos:
+x 0.2..3.8 ahead of him, y -1.2..1.2, z 0.2..2.4; the other weapons' are not
+measured). If that path is blocked, the 4.6-unit pick is tried the same way,
+and failing both the direction that reaches farthest is taken. coll_line
+cannot see what has no collision, such as a tree's leaves: at Eudora's Gold
+Bolt by the ship a facing whose path tested clear put the camera in them.
+Preferring open ground turns the camera away from such places.
+`ee_debug_rz_reach` holds the last demo's 16 reaches, from the play camera's
+side turning left, and the rule that picked the facing (2 open ground, 1 the
+camera's room, 0 the farthest reach). Tested in PCSX2 at Eudora's Gold Bolt by
+the ship (the Glove of Doom, approached from the landing pad): the camera
+stands on the open side, clear of the tree. An approach from the tree's side
+and the PS3 are untested. The vendor moby is placed so the
 game's own staging lands on the find (the offset is read through the
 `addiu $a1, $gp, offset` at + 0x80 of each level's start_vendor_exit_cutscene).
 Once play resumes, `set_race_camera` (func_L00_00217718, camera reset)

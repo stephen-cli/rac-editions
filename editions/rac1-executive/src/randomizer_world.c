@@ -869,10 +869,16 @@ u32 ee_rz_model_room(s32 L)
  * it at the find itself (a Gold Bolt, a pickup or an infobot, each over the floor it lies on), not where Ratchet took
  * it: a find's touch reaches 3 units, so he can take it in the air beside a ledge, and staged there the scene went
  * to the ground below the drop (Oltanis's Gold Bolt on the ledge under the Magneboot path's ice: the pit's floor,
- * the camera inside the level). It turns the stage until that camera sees him clear of the level (stage_facing):
- * first with the camera on the side the play camera was, then turning a step at a time either way, each facing
- * tested with coll_line from his chest to the camera's points; the first clear facing is taken, or the least
- * blocked. The vendor moby is then placed so the game's own staging lands on the find: the offset is read from
+ * the camera inside the level). It turns the stage toward the most room around him (stage_facing): one coll_line
+ * in each of sixteen directions, at the camera's middle height over the floor under the find (floor_below), measures how far the level lets it go (the point
+ * hit, in coll_line's result record), up to REACH_LONG. The stage faces the middle of the widest run of neighbouring
+ * directions open to REACH_LONG; where none is (a find in a pit or on a narrow ledge), the middle of the widest run
+ * open to REACH_MID, the camera's own reach; of runs as wide, the one nearest the play camera's side. The facing
+ * picked is then tested along the camera's whole path (stage_blocked: coll_line to each of DEMO_CAMERA_POINTS);
+ * if that path is blocked, the mid-range pick is tried the same way, and failing both the direction that reaches
+ * farthest is taken. coll_line cannot see what has no collision, such as a tree's leaves (at Eudora's Gold Bolt by
+ * the ship a facing clear to 4.6 units put the camera in them); preferring open ground turns the camera away from
+ * such places. The vendor moby is then placed so the game's own staging lands on the find: the offset is read from
  * the level's copy of start_vendor_exit_cutscene, whose `addiu $a1, $gp, offset` at + 0x80 names it in every
  * level. Staged facing Ratchet from the find's middle, as before, the scene and its camera ran into whatever stood
  * there (the cliff at Eudora's Gold Bolt). Once play resumes, Ratchet goes back where he found the weapon if he
@@ -897,6 +903,7 @@ DECLARE_LVL_DATA(camera_yaw);        /* player_camera + 0x158; its position is a
 DECLARE_LVL_DATA(vendor_state);      /* the vendor's record (D_L00_001CA7C0 in level 0) */
 DECLARE_LVL_DATA(vendor_demos);      /* per item id, its demo scene, -1 none */
 DECLARE_LVL_DATA(fade_level);        /* gFadeLvl (D_L00_0015F4FC): 0 clear .. 1 black */
+DECLARE_LVL_DATA(coll_hit);          /* coll_line's result (coll_hit_result, D_L00_00173F40) */
 typedef void (*OpenFn)(Moby *);
 typedef void (*ResetFn)(volatile void *, volatile void *, s32, s32);
 typedef s32 (*CollLineFn)(const f32 *, const f32 *, s32, void *, void *);
@@ -909,9 +916,14 @@ typedef s32 (*SoundFn)(s32, s32, Moby *);
 #define ADDIU_A1_GP         0x27850000u
 #define STAGE_CHEST         1.0f        /* the lines start this high above the stage */
 #define STAGE_GROUND        1.0f        /* Ratchet stands on ground: a line this far down from his feet hits */
-#define STAGE_STEPS         16          /* facings tried: the first, then 22.5 degrees more each way in turn */
+#define STAGE_STEPS         16          /* facings tested, 22.5 degrees apart around Ratchet */
 #define STEP_COS            0.92387953f
 #define STEP_SIN            0.38268343f
+#define STAGE_EYE           1.6f        /* the reach lines' height above the floor: the camera's middle height */
+#define STAGE_DROP          10.0f       /* the floor under a find is looked for this far down */
+#define REACH_LONG          12.0f       /* open ground: a reach line this long hits nothing */
+#define REACH_MID           4.6f        /* room for the camera itself (DEMO_CAMERA_POINTS reach 4.6 ahead) */
+#define COLL_HIT_POINT      0x20        /* coll_line's result record: the point hit */
 
 /* The demo camera's reach, in the stage's frame (x ahead of Ratchet, y to his left, z up), with a wide margin: the
  * Blaster's, the Devastator's and the Glove of Doom's demos, sampled through the scene from player_camera + 0x140,
@@ -996,27 +1008,123 @@ static f32 square_root(f32 x)
     return root;
 }
 
-/* (X, Y) turned by STEP_SIN's angle, SIGN 1 to the left, -1 to the right. */
-static void turn_step(f32 *x, f32 *y, f32 sign)
+/* (X, Y) turned a step (22.5 degrees) to the left. */
+static void turn_step(f32 *x, f32 *y)
 {
-    f32 s = sign * STEP_SIN;
-    f32 turned_x = *x * STEP_COS - *y * s;
-    f32 turned_y = *x * s + *y * STEP_COS;
+    f32 turned_x = *x * STEP_COS - *y * STEP_SIN;
+    f32 turned_y = *x * STEP_SIN + *y * STEP_COS;
     *x = turned_x;
     *y = turned_y;
 }
 
-/* The stage's facing for a demo at STAGE, as a unit vector into OUT: toward the play camera first, then a step
- * more to the left, the same to the right, two steps left, and so on, STAGE_STEPS facings in all; the first whose
- * camera points are all clear, else the least blocked. */
+/* The middle of the widest run of neighbouring OPEN facings among FACINGS (STAGE_STEPS unit vectors around the
+ * stage, facings[0] toward the play camera), as a unit vector into OUT: the sum of the run's facings, which points
+ * along its middle. Of runs as wide, the one whose middle is nearest facings[0]. 0 if no facing is open. */
+static s32 widest_open_middle(const u8 *open, f32 facings[][2], f32 *out)
+{
+    s32 start, k, best_width = 0;
+    f32 best_lean = -2.0f;
+    for (start = 0; start < STAGE_STEPS; start++) {
+        f32 x = 0.0f;
+        f32 y = 0.0f;
+        f32 length, lean;
+        s32 width = 0;
+        if (!open[start] || open[(start + STAGE_STEPS - 1) % STAGE_STEPS]) {
+            continue;                   /* not the first facing of a run */
+        }
+        for (k = start; open[k % STAGE_STEPS] && width < STAGE_STEPS; k++, width++) {
+            x += facings[k % STAGE_STEPS][0];
+            y += facings[k % STAGE_STEPS][1];
+        }
+        length = square_root(x * x + y * y);
+        x /= length;
+        y /= length;
+        lean = x * facings[0][0] + y * facings[0][1];
+        if (width > best_width || (width == best_width && lean > best_lean)) {
+            best_width = width;
+            best_lean = lean;
+            out[0] = x;
+            out[1] = y;
+        }
+    }
+    if (best_width == 0 && open[0]) {   /* every facing open: no run starts anywhere */
+        out[0] = facings[0][0];
+        out[1] = facings[0][1];
+        return 1;
+    }
+    return best_width > 0;
+}
+
+/* The height of the floor under the find at FIND, where the scene plays (start_vendor_exit_cutscene puts the stage
+ * on the ground): the point a line STAGE_DROP down from it hits, or the find's own height if none does. A find
+ * floats over its floor (Eudora's Gold Bolt by the ship 2.7 units over the slope), and lines drawn from its height
+ * passed over ground that rises toward the camera. */
+static f32 floor_below(const f32 *find, s32 L)
+{
+    f32 from[4] __attribute__((aligned(16)));
+    f32 to[4] __attribute__((aligned(16)));
+    from[0] = to[0] = find[0];
+    from[1] = to[1] = find[1];
+    from[2] = find[2] + 0.2f;
+    to[2] = find[2] - STAGE_DROP;
+    from[3] = to[3] = 0.0f;
+    if (!LVL(L, coll_line, CollLineFn)(from, to, 0, (void *)g_hero.moby, 0)) {
+        return find[2];
+    }
+    return ((const f32 *)(LVL_DATA(L, coll_hit, u8 *) + COLL_HIT_POINT))[2];
+}
+
+/* How far a line from STAGE_EYE above STAGE along (DX, DY) goes before the level stops it, up to REACH_LONG. */
+static f32 stage_reach(const f32 *stage, f32 dx, f32 dy, s32 L)
+{
+    f32 from[4] __attribute__((aligned(16)));
+    f32 to[4] __attribute__((aligned(16)));
+    const f32 *hit;
+    f32 hx, hy;
+    from[0] = stage[0];
+    from[1] = stage[1];
+    from[2] = to[2] = stage[2] + STAGE_EYE;
+    to[0] = stage[0] + REACH_LONG * dx;
+    to[1] = stage[1] + REACH_LONG * dy;
+    from[3] = to[3] = 0.0f;
+    if (!LVL(L, coll_line, CollLineFn)(from, to, 0, (void *)g_hero.moby, 0)) {
+        return REACH_LONG;
+    }
+    hit = (const f32 *)(LVL_DATA(L, coll_hit, u8 *) + COLL_HIT_POINT);
+    hx = hit[0] - from[0];
+    hy = hit[1] - from[1];
+    return square_root(hx * hx + hy * hy);
+}
+
+/* PICK, if the demo camera's whole path is clear along it from STAGE: copied into OUT, 1; else 0. */
+static s32 take_if_clear(const f32 *stage, const f32 *pick, f32 *out, s32 L)
+{
+    if (stage_blocked(stage, pick[0], pick[1], L) != 0) {
+        return 0;
+    }
+    out[0] = pick[0];
+    out[1] = pick[1];
+    return 1;
+}
+
+/* PINE: the last demo's reaches, from the play camera's side turning left, then how the facing was picked (2 open
+ * ground, 1 the camera's room, 0 the farthest reach). */
+volatile f32 ee_debug_rz_reach[STAGE_STEPS + 1];
+
+/* The stage's facing for a demo at STAGE, as a unit vector into OUT: the reach of STAGE_STEPS directions around
+ * Ratchet, from the play camera's side; the middle of the widest run open to REACH_LONG, else of the widest open to
+ * REACH_MID, the first of them whose camera path is clear; else the direction that reaches farthest. */
 static void stage_facing(const f32 *stage, f32 *out, s32 L)
 {
     volatile f32 *camera = (volatile f32 *)(LVL_DATA(L, camera_yaw, u8 *) - 0x158 + 0x140);
+    f32 facings[STAGE_STEPS][2];
+    u8 open_mid[STAGE_STEPS], open_long[STAGE_STEPS];
+    f32 pick[2];
     f32 x = camera[0] - stage[0];
     f32 y = camera[1] - stage[1];
     f32 length = square_root(x * x + y * y);
-    f32 left_x, left_y, right_x, right_y;
-    s32 k, best = DEMO_CAMERA_POINT_COUNT + 1;
+    f32 farthest = -1.0f;
+    s32 k;
     if (length < 0.01f) {
         x = 1.0f;
         y = 0.0f;
@@ -1024,31 +1132,29 @@ static void stage_facing(const f32 *stage, f32 *out, s32 L)
         x /= length;
         y /= length;
     }
-    left_x = right_x = x;
-    left_y = right_y = y;
     for (k = 0; k < STAGE_STEPS; k++) {
-        f32 fx = x;
-        f32 fy = y;
-        s32 blocked;
-        if (k % 2 == 1) {
-            turn_step(&left_x, &left_y, 1.0f);
-            fx = left_x;
-            fy = left_y;
-        } else if (k > 0) {
-            turn_step(&right_x, &right_y, -1.0f);
-            fx = right_x;
-            fy = right_y;
+        f32 reach = stage_reach(stage, x, y, L);
+        ee_debug_rz_reach[k] = reach;
+        facings[k][0] = x;
+        facings[k][1] = y;
+        open_long[k] = reach >= REACH_LONG;
+        open_mid[k] = reach >= REACH_MID;
+        if (reach > farthest) {
+            farthest = reach;
+            out[0] = x;
+            out[1] = y;
         }
-        blocked = stage_blocked(stage, fx, fy, L);
-        if (blocked < best) {
-            best = blocked;
-            out[0] = fx;
-            out[1] = fy;
-        }
-        if (blocked == 0) {
-            return;
-        }
+        turn_step(&x, &y);
     }
+    ee_debug_rz_reach[STAGE_STEPS] = 2.0f;
+    if (widest_open_middle(open_long, facings, pick) && take_if_clear(stage, pick, out, L)) {
+        return;
+    }
+    ee_debug_rz_reach[STAGE_STEPS] = 1.0f;
+    if (widest_open_middle(open_mid, facings, pick) && take_if_clear(stage, pick, out, L)) {
+        return;
+    }
+    ee_debug_rz_reach[STAGE_STEPS] = 0.0f;
 }
 
 /* The vendor moby M placed and turned so start_vendor_exit_cutscene stages the demo at STAGE facing along FACING
@@ -1073,7 +1179,7 @@ static s32 start_weapon_demo(s32 item, const f32 *find, s32 L)
 {
     s32 id = rz_item_game_id(item);
     u8 *vendor_record = LVL_DATA(L, vendor_state, u8 *);
-    f32 stage[3], facing[2];
+    f32 stage[3], floor[3], facing[2];
     Moby *m;
     s32 i, grounded;
     if (!vendor_item(item) || LVL_DATA(L, vendor_demos, s32 *)[id] < 0 || demo_vendor != 0
@@ -1092,7 +1198,10 @@ static s32 start_weapon_demo(s32 item, const f32 *find, s32 L)
         demo_return[0][i] = grounded || i == 3 ? g_hero.motion.pos.f[i] : stage[i];
         demo_return[1][i] = g_hero.motion.rot.f[i];
     }
-    stage_facing(stage, facing, L);
+    floor[0] = stage[0];
+    floor[1] = stage[1];
+    floor[2] = floor_below(stage, L);
+    stage_facing(floor, facing, L);
     place_demo_vendor(m, stage, facing, L);
     m->scale = 0.0f;
     LVL(L, func_L00_00251E30, BoundsFn)(m);

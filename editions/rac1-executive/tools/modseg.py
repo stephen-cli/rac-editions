@@ -105,6 +105,9 @@ LEVEL_DATA = {
     # rz: the screen's fade (gFadeLvl, D_L00_0015F4FC in level 0: 0 clear .. 1 black), from open_vendor_menu's
     # lui/swc1 that blacks it out
     "fade_level": ("func_L00_0029BA20", 0x2A4, 0x2A8),
+    # rz: coll_line's result (coll_hit_result, D_L00_00173F40 in level 0: the point hit at +0x20), from coll_line's
+    # own lui/addiu
+    "coll_hit": ("func_L00_001EFFF0", 0x14, 0x18),
     # rz: the vendor hologram's per-item pose (D_L00_001C9C30 in level 0: 0x30 an item id, rot.x and rot.y at
     # +0x10), from VendorMenuUpdate's lui/addiu
     "vendor_holo_pose": ("func_L00_0029D988", 0x908, 0x914),
