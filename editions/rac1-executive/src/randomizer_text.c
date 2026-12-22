@@ -377,10 +377,23 @@ static s32 edition_string(s32 id)
     return id >= ee_text_first && id < ee_text_first + ee_text_count;
 }
 
-/* msg_string's result for ID in program L (src/text_hook.s): TEXT, or a copy of it with names hidden. */
+/* Whether msg_string was called from the banner's queue in program L: queue_dialogue_message (0x70 bytes) or
+ * queue_formatted_dialogue_message, which follows it. The queue copies the text into the banner's buffer there
+ * and then (libc_strcpy(buffer, msg_string(id))), so a giver's "You got the Persuader!" queued before its check
+ * counts as collected would keep "???" for its whole showing. */
+#define BANNER_QUEUES_SIZE 0xF0
+static s32 called_from_banner_queue(s32 L)
+{
+    u32 queue = (u32)LVL(L, queue_dialogue_message, BannerFn);
+    return ee_redact_saved[0] - queue < BANNER_QUEUES_SIZE;
+}
+
+/* msg_string's result for ID in program L (src/text_hook.s): TEXT, or a copy of it with names hidden. A check's
+ * name stays hidden until the check is collected, but for retail's banner of a check holding its own item: the
+ * banner is the item being received, and names it. */
 const char *ee_rz_redact_c(const char *text, s32 id, s32 L)
 {
-    s32 check, checks;
+    s32 check, checks, banner;
     if (text == 0 || !rz_play_active() || L < 0 || L >= LEVELS || edition_string(id) || infobot_banner(text)) {
         return text;
     }
@@ -388,13 +401,15 @@ const char *ee_rz_redact_c(const char *text, s32 id, s32 L)
         return redact_mission_text(text, id);
     }
     checks = ee_rz_bonus_planet() != 0 ? RZ_CHECKS_MAX : RZ_CHECKS_BASE;
+    banner = called_from_banner_queue(L);
     for (check = 0; check < checks; check++) {
         const struct RzCheck *row = rz_check(check);
         s32 sold_by_vendor = row == 0 || row->kind == RZ_KIND_VENDOR;
         s32 relevant = rz_vendor_menu_open() ? sold_by_vendor && rz_vendor_purchase_selected(L)
                                              : !sold_by_vendor && row->planet == L;
         const char *name, *redacted_text;
-        if (ee_rz_check_collected(check) || !relevant) {
+        s32 receiving = banner && row != 0 && ee_rz_layout_item(check) == row->vanilla;
+        if (ee_rz_check_collected(check) || !relevant || receiving) {
             continue;
         }
         name = check_name(check);

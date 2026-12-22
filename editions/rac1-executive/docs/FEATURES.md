@@ -4194,7 +4194,13 @@ it first and hands the string, the id and the program to ee_rz_redact_c
 (src/randomizer_play.c), which, in a Randomizer save outside the pause menu
 and for retail's own ids, replaces the name of every uncollected check's
 item on the current planet with "???" (an infobot check's "Infobot"; the
-game's names from the text table, tools/gen_randomizer.py). While the
+game's names from the text table, tools/gen_randomizer.py). Retail's banner
+is the exception for a check holding its own item (2026-12-22): the
+banner's queue (queue_dialogue_message, queue_formatted_dialogue_message)
+copies the text the moment it is queued, and a giver can queue "You got the
+Persuader!" before its check counts as collected, which kept "???" on
+screen; called from there, such a check's name is left, as the banner is
+the item being received. While the
 vendor's menu is up it replaces instead the names of every uncollected
 vendor check's item, since a vendor sells the stock of every planet visited
 (the Charge Boots by the edition's name), and only while the cursor is on a
