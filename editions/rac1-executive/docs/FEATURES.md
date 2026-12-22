@@ -5376,30 +5376,6 @@ as retail's. The Morph-o-Ray turns a turret into a chicken through SpawnMoby270 
 reports the turret to SetDeathBits itself: that is the turret's only count. This is a new call-site patch, one
 of the mechanisms AGENTS.md lists as debt.
 
-**Where the counts are saved.** In the save's twentieth level page (`EE_KILLS_PAGE`, page offset 0x704, 126
-slots), which goes to the card with every full save and, after a kill, with the game's next autosave, like the
-bolt multiplier's death counts. A new game starts them at zero with the rest of the page, and so does Challenge
-Mode, whose carry-over resets the level pages: each playthrough fills the page again, as in Going Commando.
-
-**Drek's fight.** Neither Drek's mech (class 1422) nor the gadgebots it launches (class 1906) die through
-SetDeathBits, so each is counted where its own update decides the death, on level 18 only. The mech's update
-(drek_final_boss_robot_update, `func_L18_002F4050`) starts the cutscene of its fall with start_scene(3) in its
-state 0x1B, once per win, and then hands the arena back for the slam on the Deplanetizer's lock: that call, at
-+ 0x2D74 (`EE_SITE_DREK_FALLEN`), goes to `ee_monsterpedia_drek_fallen`, so the entry is on the page while the
-player still stands in the arena. A gadgebot's hit handling (update_gadgebot_damage_target_and_glow,
-`func_L18_002FD5C0`) picks one of its two deaths with random_integer_below(2) once a hit takes its health to
-zero: that call, at + 0x210 (`EE_SITE_GADGEBOT_DEATH`), goes to `ee_monsterpedia_gadgebot_death`. A gadgebot
-that falls off the arena without being hit is not counted. Going back in time after the win
-(process_global_state_flags, `func_002232E0`) restores the whole game state from the menu system's snapshot,
-made before the fight, with memcard_RestoreGame, and saves it; every level page comes back with it. That call,
-at + 0xCC (`EE_SITE_TIME_WARP`), goes to `ee_monsterpedia_time_warp`, which keeps the kill counts across the
-restore, so the mech's and the gadgebots' entries stay. These are three new call-site patches, one of the
-mechanisms AGENTS.md lists as debt. Not yet tested in the game.
-
-**The file on the disc.** The mod segment has no room for pictures (about 2.8 KB is left under its limit with
-this feature in), so the page's data is a file of the edition's own. The installer puts it in the sectors after
-the boot executable's, which follow the retail disc's, and writes its first sector into the segment's
-`ee_monsterpedia_sector` (edition.json's `monsterpedia_word`); the HelpDesk lines follow it. `tools/install.py`
 **The Seeker's own detonation.** A Gaspar Seeker (class 52) that has chased the player for three seconds
 detonates by itself: its update (seeker_update, `func_L09_002C6B30`) moves to its state 7 when the chase timer
 runs out and reports with SetDeathBits(seeker, 0, -1), as its hit handling does for a kill. That call, at + 0x7BC
@@ -5425,6 +5401,30 @@ makes the call. A Saucer that crashes in its own attack dive takes the routine's
 counted. Kills made from the jet count like any other: nothing in the count asks what the player is flying.
 This is a new call-site patch, one of the mechanisms AGENTS.md lists as debt.
 
+**Where the counts are saved.** In the save's twentieth level page (`EE_KILLS_PAGE`, page offset 0x704, 126
+slots), which goes to the card with every full save and, after a kill, with the game's next autosave, like the
+bolt multiplier's death counts. A new game starts them at zero with the rest of the page, and so does Challenge
+Mode, whose carry-over resets the level pages: each playthrough fills the page again, as in Going Commando.
+
+**Drek's fight.** Neither Drek's mech (class 1422) nor the gadgebots it launches (class 1906) die through
+SetDeathBits, so each is counted where its own update decides the death, on level 18 only. The mech's update
+(drek_final_boss_robot_update, `func_L18_002F4050`) starts the cutscene of its fall with start_scene(3) in its
+state 0x1B, once per win, and then hands the arena back for the slam on the Deplanetizer's lock: that call, at
++ 0x2D74 (`EE_SITE_DREK_FALLEN`), goes to `ee_monsterpedia_drek_fallen`, so the entry is on the page while the
+player still stands in the arena. A gadgebot's hit handling (update_gadgebot_damage_target_and_glow,
+`func_L18_002FD5C0`) picks one of its two deaths with random_integer_below(2) once a hit takes its health to
+zero: that call, at + 0x210 (`EE_SITE_GADGEBOT_DEATH`), goes to `ee_monsterpedia_gadgebot_death`. A gadgebot
+that falls off the arena without being hit is not counted. Going back in time after the win
+(process_global_state_flags, `func_002232E0`) restores the whole game state from the menu system's snapshot,
+made before the fight, with memcard_RestoreGame, and saves it; every level page comes back with it. That call,
+at + 0xCC (`EE_SITE_TIME_WARP`), goes to `ee_monsterpedia_time_warp`, which keeps the kill counts across the
+restore, so the mech's and the gadgebots' entries stay. These are three new call-site patches, one of the
+mechanisms AGENTS.md lists as debt. Not yet tested in the game.
+
+**The file on the disc.** The mod segment has no room for pictures (about 2.8 KB is left under its limit with
+this feature in), so the page's data is a file of the edition's own. The installer puts it in the sectors after
+the boot executable's, which follow the retail disc's, and writes its first sector into the segment's
+`ee_monsterpedia_sector` (edition.json's `monsterpedia_word`); the HelpDesk lines follow it. `tools/install.py`
 and the installer core (`installer/core/src/build.c`, both its one-pass and its copy-and-patch routes) place it
 the same way. The payload carries `monsterpedia.bin`.
 
@@ -5544,11 +5544,6 @@ destroyed added one each; the one that got away is deleted at the end of its esc
 (Batalia_BoltThiefUpdate, state 5) and does not count. The four pages show their pictures, names and texts.
 Bolt Thief classes 923 and 1401 are not in the level and are not tested.
 
-**Not tested.** The pictures' proportions in 4:3, the Challenge Mode
-carry-over of the counts, a retail game loading a save with counts, the installer core's copy-and-patch route,
-the PS3 builder and the console. The kills of Horny Toads, Electroids, Birdbots, Peckbots and Sandshark Nests
-have not been seen to count: about twenty enemy updates call the bolt drop without SetDeathBits, and any of
-these that does needs its own check.
 The two entries added 2026-12-22 for Gaspar (Seeker 52, Chomper 193, 1445), on a save loaded into it. A Seeker
 destroyed by a hit adds one. A Seeker left to chase for its three seconds detonates by itself: before the
 detonation's call was redirected that added one with no attack made, and with `EE_SITE_SEEKER_DETONATION` in
@@ -5568,3 +5563,8 @@ are the same class through the same hit handling. All six pages show their pictu
 the six entries whose pictures were replaced (Big Axebot, Alien Swarmer, Alien Snapper, Alien Queen,
 Bomb-o-matic, Blarg Paratrooper). The build these last tests ran on has the mod segment at its base of 0x96000.
 
+**Not tested.** The pictures' proportions in 4:3, the Challenge Mode
+carry-over of the counts, a retail game loading a save with counts, the installer core's copy-and-patch route,
+the PS3 builder and the console. The kills of Horny Toads, Electroids, Birdbots, Peckbots and Sandshark Nests
+have not been seen to count: about twenty enemy updates call the bolt drop without SetDeathBits, and any of
+these that does needs its own check.
