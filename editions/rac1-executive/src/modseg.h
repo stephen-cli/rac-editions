@@ -373,6 +373,8 @@ void ee_rz_pause_open(s32 L);                               /* the pause menu op
 #define EE_SITE_TURRET_STUN  0x9C   /* the Umbris turret's update + 0x9C: jal SetDeathBits(turret, 0, -1), a stun */
 #define EE_SITE_SEEKER_DETONATION 0x7BC /* seeker_update + 0x7BC: jal SetDeathBits(seeker, 0, -1), its own detonation */
 #define EE_SITE_PSYTCOPUS_BURST 0x4E8 /* psytcopus_update + 0x4E8: jal SetDeathBits(it, 0, -1), a killed one's burst */
+#define EE_SITE_PLASMABOT_BURST_SHIP 0xD4C /* plasmabot_update + 0xD4C: jal SetDeathBits(it, 0x200, -1), a killed one's burst */
+#define EE_SITE_PLASMABOT_BURST 0xD60 /* plasmabot_update + 0xD60: jal SetDeathBits(it, 0, -1), the same on foot */
 #define EE_SITE_SAUCER_DOWNED 0x1AC /* update_moby_hit_stats_and_state + 0x1AC: jal scale_ticks(10), a hit Saucer's fall */
 #define EE_SITE_TIME_WARP    0xCC   /* process_global_state_flags + 0xCC: jal memcard_RestoreGame(the snapshot) */
 #define EE_TEXT_MONSTERPEDIA        0x5427  /* "Monsterpedia": the Help row and the page's title */

@@ -200,21 +200,23 @@ def monsterpedia(at):
     SetDeathBits begins with a debug print of the dying moby (its class, save id and bolt value) through
     STUB_printf, which does nothing in a retail build. The call goes to ee_monsterpedia_kill, which takes the
     class from the print's arguments. It needs no level, so the call goes straight to the C function.
-    Level 7 adds the Machinegun Turret's stun, which reports through SetDeathBits without dying, level 9 the
-    Seeker's own detonation, which reports as a kill does, level 11 the Psy-tcopus's burst, which reports a kill
-    its hit handling has reported already and the Saucer's fall, which reports nothing, and level 18 the three
-    calls of Drek's fight."""
+    Some levels add calls of SetDeathBits that are no kill by the player, each sent to the level's own
+    ee_monsterpedia_report_only_<planet>: the Machinegun Turret's stun (level 7), the Seeker's own detonation
+    (9 and 16), and the burst of a Psy-tcopus (11) or a Plasmabot (14 and 15), whose hit handling has reported
+    the kill already. Level 11 also adds the Saucer's fall, which reports nothing, and level 18 the three calls
+    of Drek's fight."""
     death = at("func_L00_002584A8") + site_offset("EE_SITE_DEATH_REPORT")
     patches = [(death, jal(at("func_001E9730")), jal(modseg_symbol("ee_monsterpedia_kill")))]
-    if at.level == 7:
-        patches.append((at("func_L07_0031B620") + site_offset("EE_SITE_TURRET_STUN"), jal(at("func_L00_002584A8")),
-                        jal(modseg_symbol("ee_monsterpedia_turret_stun"))))
-    if at.level == 9:
-        patches.append((at("func_L09_002C6B30") + site_offset("EE_SITE_SEEKER_DETONATION"),
-                        jal(at("func_L00_002584A8")), jal(modseg_symbol("ee_monsterpedia_seeker_detonation"))))
+    planets = {7: "umbris", 9: "gaspar", 11: "pokitaru", 14: "oltanis", 15: "quartu", 16: "kalebo_iii"}
+    report_only = [("func_L07_0031B620", "EE_SITE_TURRET_STUN"), ("func_L09_002C6B30", "EE_SITE_SEEKER_DETONATION"),
+                   ("func_L11_00311648", "EE_SITE_PSYTCOPUS_BURST"),
+                   ("func_L14_002B2A28", "EE_SITE_PLASMABOT_BURST_SHIP"),
+                   ("func_L14_002B2A28", "EE_SITE_PLASMABOT_BURST")]
+    for function, site in report_only:
+        if at.level in at.places[function]:
+            patches.append((at(function) + site_offset(site), jal(at("func_L00_002584A8")),
+                            jal(modseg_symbol(f"ee_monsterpedia_report_only_{planets[at.level]}"))))
     if at.level == 11:
-        patches.append((at("func_L11_00311648") + site_offset("EE_SITE_PSYTCOPUS_BURST"),
-                        jal(at("func_L00_002584A8")), jal(modseg_symbol("ee_monsterpedia_psytcopus_burst"))))
         patches.append((at("func_L11_0031B630") + site_offset("EE_SITE_SAUCER_DOWNED"),
                         jal(at("func_001F9850")), jal(modseg_symbol("ee_monsterpedia_saucer_downed"))))
     if at.level == 18:

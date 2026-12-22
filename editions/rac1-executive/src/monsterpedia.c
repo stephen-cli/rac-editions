@@ -231,11 +231,24 @@ void ee_monsterpedia_kill(const char *format, s32 oclass)
     }
 }
 
-/* Three of the game's calls of SetDeathBits are not a kill by the player. Each comes to its function below and
- * is passed on to its level's SetDeathBits, bolts and all, without a count. */
+/* Some of the game's calls of SetDeathBits are not a kill by the player, or report a kill a second time. Each
+ * of those calls (tools/overlay_patch.py, feature monsterpedia) comes to its level's function below, which
+ * passes it on to that level's SetDeathBits, bolts and all, with the count held off:
+ *
+ * - The Machinegun Turret (Umbris, class 1126). No hit destroys it: two hits' worth of damage stun it, it sinks
+ *   and rises again, and its update reports the stun as a death would be. The Morph-o-Ray's own report, when
+ *   it turns the turret into a chicken, is the turret's only count.
+ * - The Seeker (Gaspar and Kalebo III, class 52). Three seconds into its chase it detonates by itself, and its
+ *   update reports that as its hit handling reports a kill: only a Seeker the player destroys counts.
+ * - The Psy-tcopus (Pokitaru, class 1231) and the Plasmabot (Oltanis and Quartu, classes 28 and 211). The hit
+ *   handling reports the fatal hit and knocks the enemy back, and the update reports it again when the
+ *   knockback ends and it bursts: the second report is the same kill. */
 #define UMBRIS              7
 #define GASPAR              9
 #define POKITARU            11
+#define OLTANIS             14
+#define QUARTU              15
+#define KALEBO_III          16
 DECLARE_LVL(SetDeathBits);
 typedef void (*DeathFn)(void *, s32, s32);
 
@@ -246,28 +259,19 @@ static void report_without_count(s32 level, void *moby, s32 flags, s32 path)
     report_only = 0;
 }
 
-/* The Machinegun Turret (Umbris, class 1126). No hit destroys it: two hits' worth of damage stun it, it sinks
- * and rises again. Its update reports the stun through SetDeathBits(turret, 0, -1), as a death would be. The
- * Morph-o-Ray's own report, when it turns the turret into a chicken, is the turret's only count. */
-void ee_monsterpedia_turret_stun(void *moby, s32 flags, s32 path)
-{
-    report_without_count(UMBRIS, moby, flags, path);
-}
-
-/* The Seeker (Gaspar, class 52). Three seconds into its chase it detonates by itself, and its update reports
- * that through SetDeathBits(seeker, 0, -1), as its hit handling reports a kill: only a Seeker the player
- * destroys counts. */
-void ee_monsterpedia_seeker_detonation(void *moby, s32 flags, s32 path)
-{
-    report_without_count(GASPAR, moby, flags, path);
-}
-
-/* The Psy-tcopus (Pokitaru, class 1231). Its hit handling reports the fatal hit and knocks it back, and its
- * update reports it again when the knockback ends and it bursts: the second report is the same kill. */
-void ee_monsterpedia_psytcopus_burst(void *moby, s32 flags, s32 path)
-{
-    report_without_count(POKITARU, moby, flags, path);
-}
+/* One function a level, because a call site cannot say which level it is in: the level's number in memory
+ * changes during a load while the old level still runs. */
+#define REPORT_ONLY(planet, level)                                                  \
+    void ee_monsterpedia_report_only_##planet(void *moby, s32 flags, s32 path)      \
+    {                                                                               \
+        report_without_count(level, moby, flags, path);                             \
+    }
+REPORT_ONLY(umbris, UMBRIS)
+REPORT_ONLY(gaspar, GASPAR)
+REPORT_ONLY(pokitaru, POKITARU)
+REPORT_ONLY(oltanis, OLTANIS)
+REPORT_ONLY(quartu, QUARTU)
+REPORT_ONLY(kalebo_iii, KALEBO_III)
 
 /* Drek's fight (Veldin's last level). Neither Drek's mech nor the gadgebots it launches die through
  * SetDeathBits, so each is counted where its own update decides the death.

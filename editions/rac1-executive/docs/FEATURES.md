@@ -5333,12 +5333,16 @@ boxes: the title; the enemy's Health, Armor and Toughness bars, its size, its ho
 been killed; its picture; its name; its description, which scrolls round and round when it is longer than the box, starting half the box down; and the
 buttons, Circle and Cross for the previous and next enemy, Triangle to leave. Only enemies killed at least once
 are listed, in the table's order, as Going Commando skips an entry whose count is zero; with none the description
-box reads "No enemies defeated yet." Forty-four entries so far: Horny Toad, Electroid, Birdbot, Peckbot, Sandshark,
+box reads "No enemies defeated yet." Fifty-eight entries: Horny Toad, Electroid, Birdbot, Peckbot, Sandshark,
 Sandshark Nest, Constructo Bot, Robomutt, Sentry Robomutt, Blarg Commander, Blarg Heli-Commander, Mine Layer,
 Blarg Generator, Blarg Trooper, Sawbot, Axebot, Big Axebot, Blarg Space Commando, Alien Swarmer, Alien Snapper,
 Alien Queen, Amoeboid, Extermibot, Extermitank, Sharkigator, Bomb-o-matic, Homing Mine, Machinegun Turret,
-Blargian Snagglebeast, Scoutbot, Blarg Paratrooper, Cannonball Tank, Bolt Thief, Seeker, Chomper, Toxic Crab, Darter, Screamer, Blarg Saucer, Puffoid, Psy-tcopus, Anklebiter, Dark Gadge-Bot and Ultra Supreme Executive Chairman Drek-Mech (the last two without pictures
-yet). English only.
+Blargian Snagglebeast, Scoutbot, Blarg Paratrooper, Cannonball Tank, Bolt Thief, Seeker, Chomper, Toxic Crab, Darter, Screamer, Blarg Saucer, Puffoid, Psy-tcopus, Anklebiter,
+Robosquawker, Blarg Gunner, Blarg Space Fighter, Qwark's Starfighter, Minibomber, Plasmabot, Machinegun Turret v2,
+Blarg Heavy Interceptor, Sentry-bot, Ultra-Mech Unlimited, Blarg Elite Commando, Blarg Armed Transport, Test Dummy,
+Rocket Tank, Dark Gadge-Bot and Ultra Drek-Mech (the Sentry-bot without a picture yet). The last is the Ultra Supreme
+Executive Chairman Drek-Mech (Limited Edition): the name box holds about twenty characters, so the entry's text
+carries the full name. English only.
 
 **The entries.** `text/monsterpedia.tsv` holds a row per entry: its slot, name, the moby classes that count
 for it (up to four, as in Going Commando's table), size, home planet, the three bars (0-100), its picture's file
@@ -5371,7 +5375,7 @@ entry's count, a u16 that stops at 9999. Kills count in every playthrough, the f
 **The Machinegun Turret's stun.** No hit destroys Umbris's Machinegun Turret (class 1126): damage stuns it, it
 sinks and rises again. Its update (`func_L07_0031B620`) reports each stun with SetDeathBits(turret, 0, -1), as
 a death would be. That call, at + 0x9C (`EE_SITE_TURRET_STUN`, level 7 only), goes to
-`ee_monsterpedia_turret_stun`, which makes the call with the count held off, so the report and its bolts stay
+`ee_monsterpedia_report_only_umbris`, which makes the call with the count held off, so the report and its bolts stay
 as retail's. The Morph-o-Ray turns a turret into a chicken through SpawnMoby270 (`func_L00_002CA728`), which
 reports the turret to SetDeathBits itself: that is the turret's only count. This is a new call-site patch, one
 of the mechanisms AGENTS.md lists as debt.
@@ -5379,17 +5383,32 @@ of the mechanisms AGENTS.md lists as debt.
 **The Seeker's own detonation.** A Gaspar Seeker (class 52) that has chased the player for three seconds
 detonates by itself: its update (seeker_update, `func_L09_002C6B30`) moves to its state 7 when the chase timer
 runs out and reports with SetDeathBits(seeker, 0, -1), as its hit handling does for a kill. That call, at + 0x7BC
-(`EE_SITE_SEEKER_DETONATION`, level 9 only), goes to `ee_monsterpedia_seeker_detonation`, which makes the call
+(`EE_SITE_SEEKER_DETONATION`), goes to `ee_monsterpedia_report_only_gaspar`, which makes the call
 with the count held off, so the report and its bolts stay as retail's and only a Seeker the player destroys
-counts. This is a new call-site patch, one of the mechanisms AGENTS.md lists as debt.
+counts. Kalebo III's level program carries the same routine for its Seekers, and the same call there goes to
+`ee_monsterpedia_report_only_kalebo_iii`. This is a new call-site patch, one of the mechanisms AGENTS.md lists as debt.
 
 **The Psy-tcopus's burst.** Pokitaru's Psy-tcopus (class 1231) reports one kill twice. Its hit handling
 (handle_psytcopus_hits, `func_L11_00311B60`) reports the fatal hit with SetDeathBits and knocks it back in its
 state 8; its update (psytcopus_update, `func_L11_00311648`) reports again when the knockback ends and it
 bursts. That second call, at + 0x4E8 (`EE_SITE_PSYTCOPUS_BURST`, level 11 only), goes to
-`ee_monsterpedia_psytcopus_burst`, which makes the call with the count held off. The update's other report, at
+`ee_monsterpedia_report_only_pokitaru`, which makes the call with the count held off. The update's other report, at
 + 0x474 in its state 7, is a Psy-tcopus knocked out of its area by a hit that was not fatal: that one is its
 only report and counts. This is a new call-site patch, one of the mechanisms AGENTS.md lists as debt.
+
+**The Plasmabot's burst.** The Plasmabot (classes 28 and 211, on Oltanis and Quartu) reports one kill twice in
+the same way. Its hit handling (process_plasmabot_hit_reaction, `func_L14_002B41B0`) reports the fatal hit and
+knocks it back in its state 11; its update (plasmabot_update, `func_L14_002B2A28`) reports again when the
+knockback ends and it bursts, with one call while the player is in a ship and one on foot. Those two calls, at
++ 0xD4C and + 0xD60 (`EE_SITE_PLASMABOT_BURST_SHIP`, `EE_SITE_PLASMABOT_BURST`), go to
+`ee_monsterpedia_report_only_oltanis` and `ee_monsterpedia_report_only_quartu` in their levels. A Plasmabot
+whose fatal hit sends it to its state 12 bursts without a second report. These are new call-site patches, one of
+the mechanisms AGENTS.md lists as debt.
+
+**One function a level.** The calls that are passed on without a count go to
+`ee_monsterpedia_report_only_<planet>`, one function for each level that has such a call, because the passing
+on needs the level's own SetDeathBits and the level's number in memory changes during a load while the old
+level still runs.
 
 **Pokitaru's Saucers.** The Blarg Saucer has two classes. Orxon's (1229) reports its death through SetDeathBits
 in its update (BlargShipUpdate, `func_L10_002E5E48` + 0xDF0) and counts with no patch. Pokitaru's (1319), met in
@@ -5569,6 +5588,19 @@ death and was not tried. The Heli-Commander's page shows its new picture. Hoven'
 (reservoir_turret_planetbuster.c), which is in that entry and reports through SetDeathBits; the turret section
 spawns none on a save that has finished it, so no turret kill has been seen to count. Class 336, the
 helicopters that fly Hoven's fixed paths, is background traffic and belongs to no entry.
+
+The last fourteen entries (slots 44-57), added 2026-12-23, on saves loaded into their levels, each kill set
+against the deaths seen in the moby table. Counted one for one: Robosquawkers (63, Gemlik), Plasmabots (28, Oltanis
+and Quartu) with their burst's calls redirected, where each had added two before, Sentry-bots (44, Drek's fleet),
+Kalebo III's Chompers (1445) and a Rocket Tank (1454, Veldin) destroyed with the Devastator. A Test Dummy (541)
+adds one each time it is destroyed: it has several lives, and one destroyed by another dummy's fire reports the
+same way and counts. Not seen to count, because the test script could not destroy them: the Blarg Gunner (36,
+spawned by its turret, none in the table at the level's start), the Blarg Space Fighter (101, 111), Qwark's
+Starfighter (388), the Minibomber (31), the Machinegun Turret v2 (30), the Blarg Heavy Interceptor (8), Plasmabot
+class 211, the Ultra-Mech Unlimited (491), the Blarg Elite Commando (638) and the Blarg Armed Transport (1356).
+Each of these has one call of SetDeathBits in its update or hit handling. A Kalebo III Seeker did not start its
+chase in the test, so the detonation's redirection there is untested. All sixteen new or changed pages show
+their names, pictures and texts.
 
 **Not tested.** The pictures' proportions in 4:3, the Challenge Mode
 carry-over of the counts, a retail game loading a save with counts, the installer core's copy-and-patch route,
