@@ -5333,11 +5333,11 @@ boxes: the title; the enemy's Health, Armor and Toughness bars, its size, its ho
 been killed; its picture; its name; its description, which scrolls round and round when it is longer than the box, starting half the box down; and the
 buttons, Circle and Cross for the previous and next enemy, Triangle to leave. Only enemies killed at least once
 are listed, in the table's order, as Going Commando skips an entry whose count is zero; with none the description
-box reads "No enemies defeated yet." Forty-three entries so far: Horny Toad, Electroid, Birdbot, Peckbot, Sandshark,
+box reads "No enemies defeated yet." Forty-four entries so far: Horny Toad, Electroid, Birdbot, Peckbot, Sandshark,
 Sandshark Nest, Constructo Bot, Robomutt, Sentry Robomutt, Blarg Commander, Blarg Heli-Commander, Mine Layer,
 Blarg Generator, Blarg Trooper, Sawbot, Axebot, Big Axebot, Blarg Space Commando, Alien Swarmer, Alien Snapper,
 Alien Queen, Amoeboid, Extermibot, Extermitank, Sharkigator, Bomb-o-matic, Homing Mine, Machinegun Turret,
-Blargian Snagglebeast, Scoutbot, Blarg Paratrooper, Cannonball Tank, Bolt Thief, Seeker, Chomper, Toxic Crab, Darter, Screamer, Blarg Saucer, Puffoid, Psy-tcopus, Dark Gadge-Bot and Ultra Supreme Executive Chairman Drek-Mech (the last two without pictures
+Blargian Snagglebeast, Scoutbot, Blarg Paratrooper, Cannonball Tank, Bolt Thief, Seeker, Chomper, Toxic Crab, Darter, Screamer, Blarg Saucer, Puffoid, Psy-tcopus, Anklebiter, Dark Gadge-Bot and Ultra Supreme Executive Chairman Drek-Mech (the last two without pictures
 yet). English only.
 
 **The entries.** `text/monsterpedia.tsv` holds a row per entry: its slot, name, the moby classes that count
@@ -5562,6 +5562,13 @@ destroyed in play added three. The jet fight itself is finished on the test save
 are the same class through the same hit handling. All six pages show their pictures, names and texts, and so do
 the six entries whose pictures were replaced (Big Axebot, Alien Swarmer, Alien Snapper, Alien Queen,
 Bomb-o-matic, Blarg Paratrooper). The build these last tests ran on has the mod segment at its base of 0x96000.
+
+The Anklebiter's entry (class 238), added 2026-12-23, on a save loaded into Hoven: Anklebiters add one each as
+they are destroyed, and its page shows its picture, name and text. One drawn into the Suck Cannon is not a
+death and was not tried. The Heli-Commander's page shows its new picture. Hoven's turret aims at class 326
+(reservoir_turret_planetbuster.c), which is in that entry and reports through SetDeathBits; the turret section
+spawns none on a save that has finished it, so no turret kill has been seen to count. Class 336, the
+helicopters that fly Hoven's fixed paths, is background traffic and belongs to no entry.
 
 **Not tested.** The pictures' proportions in 4:3, the Challenge Mode
 carry-over of the counts, a retail game loading a save with counts, the installer core's copy-and-patch route,
