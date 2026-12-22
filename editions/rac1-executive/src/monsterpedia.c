@@ -210,14 +210,14 @@ static s32 text_frames;             /* frames the description has been shown: it
 
 /* --- counting ---------------------------------------------------------------------------------------------- */
 
-static s32 stun_report;             /* SetDeathBits is running for a turret's stun: a report, not a death */
+static s32 report_only;             /* SetDeathBits is running for a report that is not the player's kill */
 
 /* SetDeathBits's debug print of a dying moby: its class counts towards its entry. */
 void ee_monsterpedia_kill(const char *format, s32 oclass)
 {
     const u16 *row;
     (void)format;
-    if (stun_report) {
+    if (report_only) {
         return;
     }
     for (row = ee_monsterpedia_classes[0]; row[0] != 0xFFFF; row += 2) {
@@ -231,19 +231,42 @@ void ee_monsterpedia_kill(const char *format, s32 oclass)
     }
 }
 
-/* The Machinegun Turret (Umbris, class 1126). No hit destroys it: two hits' worth of damage stun it, it sinks
- * and rises again. Its update reports the stun through SetDeathBits(turret, 0, -1), as a death would be. That
- * call comes here and is passed on, bolts and all, without a count. The Morph-o-Ray's own report, when it
- * turns the turret into a chicken, is the turret's only count. */
+/* Three of the game's calls of SetDeathBits are not a kill by the player. Each comes to its function below and
+ * is passed on to its level's SetDeathBits, bolts and all, without a count. */
 #define UMBRIS              7
+#define GASPAR              9
+#define POKITARU            11
 DECLARE_LVL(SetDeathBits);
 typedef void (*DeathFn)(void *, s32, s32);
 
+static void report_without_count(s32 level, void *moby, s32 flags, s32 path)
+{
+    report_only = 1;
+    LVL(level, SetDeathBits, DeathFn)(moby, flags, path);
+    report_only = 0;
+}
+
+/* The Machinegun Turret (Umbris, class 1126). No hit destroys it: two hits' worth of damage stun it, it sinks
+ * and rises again. Its update reports the stun through SetDeathBits(turret, 0, -1), as a death would be. The
+ * Morph-o-Ray's own report, when it turns the turret into a chicken, is the turret's only count. */
 void ee_monsterpedia_turret_stun(void *moby, s32 flags, s32 path)
 {
-    stun_report = 1;
-    LVL(UMBRIS, SetDeathBits, DeathFn)(moby, flags, path);
-    stun_report = 0;
+    report_without_count(UMBRIS, moby, flags, path);
+}
+
+/* The Seeker (Gaspar, class 52). Three seconds into its chase it detonates by itself, and its update reports
+ * that through SetDeathBits(seeker, 0, -1), as its hit handling reports a kill: only a Seeker the player
+ * destroys counts. */
+void ee_monsterpedia_seeker_detonation(void *moby, s32 flags, s32 path)
+{
+    report_without_count(GASPAR, moby, flags, path);
+}
+
+/* The Psy-tcopus (Pokitaru, class 1231). Its hit handling reports the fatal hit and knocks it back, and its
+ * update reports it again when the knockback ends and it bursts: the second report is the same kill. */
+void ee_monsterpedia_psytcopus_burst(void *moby, s32 flags, s32 path)
+{
+    report_without_count(POKITARU, moby, flags, path);
 }
 
 /* Drek's fight (Veldin's last level). Neither Drek's mech nor the gadgebots it launches die through
@@ -275,6 +298,19 @@ s32 ee_monsterpedia_gadgebot_death(s32 choices)
 {
     ee_monsterpedia_kill(0, CLASS_GADGEBOT);
     return LVL(VELDIN_2, random_integer_below, RandomFn)(choices);
+}
+
+/* Pokitaru's Blarg Saucer (class 1319), in the jet fight and over the resort. It does not die through
+ * SetDeathBits: its hit handling (update_moby_hit_stats_and_state) starts its fall at the first hit and blends
+ * in the fall's animation over scale_ticks(10), once per Saucer. The count is taken there. */
+#define CLASS_POKITARU_SAUCER 1319  /* MOBY_CLASS_BLARG_SHIP_1319 */
+DECLARE_LVL(scale_ticks);
+typedef s32 (*TicksFn)(s32);
+
+s32 ee_monsterpedia_saucer_downed(s32 ticks)
+{
+    ee_monsterpedia_kill(0, CLASS_POKITARU_SAUCER);
+    return LVL(POKITARU, scale_ticks, TicksFn)(ticks);
 }
 
 /* Going back in time after the win (process_global_state_flags) restores the whole game state from the menu

@@ -5309,11 +5309,11 @@ boxes: the title; the enemy's Health, Armor and Toughness bars, its size, its ho
 been killed; its picture; its name; its description, which scrolls round and round when it is longer than the box, starting half the box down; and the
 buttons, Circle and Cross for the previous and next enemy, Triangle to leave. Only enemies killed at least once
 are listed, in the table's order, as Going Commando skips an entry whose count is zero; with none the description
-box reads "No enemies defeated yet." Thirty-five entries so far: Horny Toad, Electroid, Birdbot, Peckbot, Sandshark,
+box reads "No enemies defeated yet." Forty-three entries so far: Horny Toad, Electroid, Birdbot, Peckbot, Sandshark,
 Sandshark Nest, Constructo Bot, Robomutt, Sentry Robomutt, Blarg Commander, Blarg Heli-Commander, Mine Layer,
 Blarg Generator, Blarg Trooper, Sawbot, Axebot, Big Axebot, Blarg Space Commando, Alien Swarmer, Alien Snapper,
 Alien Queen, Amoeboid, Extermibot, Extermitank, Sharkigator, Bomb-o-matic, Homing Mine, Machinegun Turret,
-Blargian Snagglebeast, Scoutbot, Blarg Paratrooper, Cannonball Tank, Bolt Thief, Dark Gadge-Bot and Ultra Supreme Executive Chairman Drek-Mech (the last two without pictures
+Blargian Snagglebeast, Scoutbot, Blarg Paratrooper, Cannonball Tank, Bolt Thief, Seeker, Chomper, Toxic Crab, Darter, Screamer, Blarg Saucer, Puffoid, Psy-tcopus, Dark Gadge-Bot and Ultra Supreme Executive Chairman Drek-Mech (the last two without pictures
 yet). English only.
 
 **The entries.** `text/monsterpedia.tsv` holds a row per entry: its slot, name, the moby classes that count
@@ -5376,6 +5376,31 @@ mechanisms AGENTS.md lists as debt. Not yet tested in the game.
 this feature in), so the page's data is a file of the edition's own. The installer puts it in the sectors after
 the boot executable's, which follow the retail disc's, and writes its first sector into the segment's
 `ee_monsterpedia_sector` (edition.json's `monsterpedia_word`); the HelpDesk lines follow it. `tools/install.py`
+**The Seeker's own detonation.** A Gaspar Seeker (class 52) that has chased the player for three seconds
+detonates by itself: its update (seeker_update, `func_L09_002C6B30`) moves to its state 7 when the chase timer
+runs out and reports with SetDeathBits(seeker, 0, -1), as its hit handling does for a kill. That call, at + 0x7BC
+(`EE_SITE_SEEKER_DETONATION`, level 9 only), goes to `ee_monsterpedia_seeker_detonation`, which makes the call
+with the count held off, so the report and its bolts stay as retail's and only a Seeker the player destroys
+counts. This is a new call-site patch, one of the mechanisms AGENTS.md lists as debt.
+
+**The Psy-tcopus's burst.** Pokitaru's Psy-tcopus (class 1231) reports one kill twice. Its hit handling
+(handle_psytcopus_hits, `func_L11_00311B60`) reports the fatal hit with SetDeathBits and knocks it back in its
+state 8; its update (psytcopus_update, `func_L11_00311648`) reports again when the knockback ends and it
+bursts. That second call, at + 0x4E8 (`EE_SITE_PSYTCOPUS_BURST`, level 11 only), goes to
+`ee_monsterpedia_psytcopus_burst`, which makes the call with the count held off. The update's other report, at
++ 0x474 in its state 7, is a Psy-tcopus knocked out of its area by a hit that was not fatal: that one is its
+only report and counts. This is a new call-site patch, one of the mechanisms AGENTS.md lists as debt.
+
+**Pokitaru's Saucers.** The Blarg Saucer has two classes. Orxon's (1229) reports its death through SetDeathBits
+in its update (BlargShipUpdate, `func_L10_002E5E48` + 0xDF0) and counts with no patch. Pokitaru's (1319), met in
+the jet fight and over the resort, does not: its hit handling (update_moby_hit_stats_and_state,
+`func_L11_0031B630`) puts it in its falling state at the first hit of any weapon and, where that changes the
+state, blends in its fall's animation over scale_ticks(10). That call, at + 0x1AC
+(`EE_SITE_SAUCER_DOWNED`, level 11 only), goes to `ee_monsterpedia_saucer_downed`, which counts the class and
+makes the call. A Saucer that crashes in its own attack dive takes the routine's other path (+ 0x238) and is not
+counted. Kills made from the jet count like any other: nothing in the count asks what the player is flying.
+This is a new call-site patch, one of the mechanisms AGENTS.md lists as debt.
+
 and the installer core (`installer/core/src/build.c`, both its one-pass and its copy-and-patch routes) place it
 the same way. The payload carries `monsterpedia.bin`.
 
@@ -5500,3 +5525,22 @@ carry-over of the counts, a retail game loading a save with counts, the installe
 the PS3 builder and the console. The kills of Horny Toads, Electroids, Birdbots, Peckbots and Sandshark Nests
 have not been seen to count: about twenty enemy updates call the bolt drop without SetDeathBits, and any of
 these that does needs its own check.
+The two entries added 2026-12-22 for Gaspar (Seeker 52, Chomper 193, 1445), on a save loaded into it. A Seeker
+destroyed by a hit adds one. A Seeker left to chase for its three seconds detonates by itself: before the
+detonation's call was redirected that added one with no attack made, and with `EE_SITE_SEEKER_DETONATION` in
+place it adds nothing, while destroyed Seekers still count. Chompers (193) add one each as they are destroyed;
+class 1445 is not in the level and is not tested. Gaspar's Blarg Paratroopers (1023) and Blarg Generators (1885)
+add to the entries they already had. Both new pages show their pictures, names and texts, and the eight entries
+whose pictures were replaced the same day (Horny Toad, Electroid, Birdbot, Sandshark, Constructo Bot, Sawbot,
+Axebot, Bolt Thief) show the new ones.
+
+The six entries added later that day for Orxon and Pokitaru (Toxic Crab 1202, Darter 1199, Screamer 1196, Blarg
+Saucer 1229 and 1319, Puffoid 1246, Psy-tcopus 1231), on saves loaded into each level. Screamers, Darters, Toxic
+Crabs and Puffoids add one each as they are destroyed. A Psy-tcopus added two before its burst's call was
+redirected and adds one with `EE_SITE_PSYTCOPUS_BURST` in place. Two Orxon Saucers shot down in play added two.
+A Pokitaru Saucer destroyed with the Visibomb added nothing before `EE_SITE_SAUCER_DOWNED`; with it, three
+destroyed in play added three. The jet fight itself is finished on the test save and was not flown: its Saucers
+are the same class through the same hit handling. All six pages show their pictures, names and texts, and so do
+the six entries whose pictures were replaced (Big Axebot, Alien Swarmer, Alien Snapper, Alien Queen,
+Bomb-o-matic, Blarg Paratrooper). The build these last tests ran on has the mod segment at its base of 0x96000.
+
