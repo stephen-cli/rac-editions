@@ -565,9 +565,18 @@ static s32 stretch_setup(volatile u32 *p, s32 qwc)
     return 0;
 }
 
+/* A packet that touches or overlaps the one before it (within AUTO_JOIN, a
+ * glyph's width in 12.4) is the same element cut in two and moves with it.
+ * The chain's paging can cut a line of text anywhere: the jet's centred
+ * "Mission Completed" cut before its "d" left a packet of that one letter,
+ * whose centre lies just past two thirds, so it went out to the right edge
+ * alone ("Mission Complete       d", Pokitaru, 2026-12-22). */
+#define AUTO_JOIN 0x100
+static s32 auto_prev_min, auto_prev_max = -1, auto_prev_offset;
+
 static s32 auto_offset(volatile u32 *p, s32 qwc)
 {
-    s32 third = g_screen_extent[0] * 16 / 3, cx;
+    s32 third = g_screen_extent[0] * 16 / 3, cx, offset;
     ws_measuring = 1;
     ws_minx = 0x10000;
     ws_maxx = -1;
@@ -577,12 +586,20 @@ static s32 auto_offset(volatile u32 *p, s32 qwc)
         return 0;
     }
     cx = (ws_minx + ws_maxx) / 2 - g_screen_extent[4];
-    return cx < third ? -EDGE_OFFSET : cx > 2 * third ? EDGE_OFFSET : 0;
+    offset = cx < third ? -EDGE_OFFSET : cx > 2 * third ? EDGE_OFFSET : 0;
+    if (auto_prev_max >= 0 && ws_minx <= auto_prev_max + AUTO_JOIN && ws_maxx >= auto_prev_min - AUTO_JOIN) {
+        offset = auto_prev_offset;
+    }
+    auto_prev_min = ws_minx;
+    auto_prev_max = ws_maxx;
+    auto_prev_offset = offset;
+    return offset;
 }
 
 /* Every 2D vertex the chain received between START and END. */
 static void chain_walk(volatile u32 *p, volatile u32 *end, s32 mode)
 {
+    auto_prev_max = -1;                                   /* a new chain: nothing before its first packet */
     while (p < end) {
         u32 tag = p[0];
         s32 qwc = tag & 0xFFFF;

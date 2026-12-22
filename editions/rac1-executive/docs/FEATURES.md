@@ -2266,7 +2266,10 @@ centred), the Visibomb's camera view, the hoverboard races' HUD.
   callback the ship registers every frame, not a HUD slot. Its
   registration's address is pointed at a bracket stub, and each of its
   draws is moved by where it sits (left third out left, right third out
-  right, the middle squeezed in place).
+  right, the middle squeezed in place). A packet touching or overlapping the one
+  before it moves with it (2026-12-22): the chain's paging can cut a line
+  of text anywhere, and the jet's "Mission Completed" cut before its "d"
+  left that letter, centred just past two thirds, out at the right edge.
 - **Paging pairs.** SetupGifPaging leaves a hole that DoGifPaging fills
   with a NEXT out to the texture uploads, which NEXT back. The chain
   walker stopped at the first NEXT, so a draw with its own paging pair
