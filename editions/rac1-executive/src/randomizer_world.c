@@ -2,7 +2,7 @@
  *
  * The hosts. Three kinds of moby hold a check in the world: a Gold Bolt spot (gold_bolt_update,
  * class 1134; its flag GoldBoltVars.id), a world pickup (PICKUPS: the Trespasser, the Suck Cannon, the Hydrodisplacer,
- * the Pilot's Helmet, the Magneboots, the Raritanium, the Morph-o-Ray, the Bolt Grabber, the Codebot) and a world
+ * the Pilot's Helmet, the Magneboots, the Morph-o-Ray, the Bolt Grabber, the Codebot) and a world
  * infobot (infobot_update, class 750; the planet it unlocks is InfobotVars.planet), whose check is one of
  * the planet's own (the Kerwan train's infobot, Orxon's two, ...). A host whose check holds its own retail item
  * plays as retail. Any other item is shown by a stand-in, a moby of the item's model made by CreateMoby
@@ -738,7 +738,7 @@ static void carry(u16 key, Moby *host, s32 item, s32 L)
  * Trespasser and the Hydrodisplacer, Ratchet's hold-up after it), then gives it, saves and deletes itself. With
  * another item for its check, the touch is taken before the pickup's update can see it: the check collected, the
  * pickup's mission trigger done as its own touch does, the autosave, the pickup and its stand-in deleted. The test
- * is the pickup's own (its update's distance to the hero, from its idle state 1; the Raritanium has no states), a
+ * is the pickup's own (its update's distance to the hero, from its idle state 1), a
  * little wider so that it always comes first. The Map-o-Matic's giver is a character (WatcherUpdate), not a
  * pickup. Radii from each update's disassembly (2026-10-25). */
 struct PickupSite {
@@ -746,18 +746,16 @@ struct PickupSite {
     u8 item;                                /* the vanilla item, which names the check */
     u16 class_id;
     f32 radius;
-    u8 stateless;
 };
 static const struct PickupSite PICKUPS[] = {
-    { 2, RZ_TRESPASSER, 1005, 1.0f, 0 },    /* Moby1005Update */
-    { 4, RZ_SUCK_CANNON, 1120, 3.0f, 0 },   /* suck_cannon_update */
-    { 6, RZ_HYDRODISPLACER, 1016, 1.0f, 0 }, /* Moby1005Update */
-    { 9, RZ_PILOTS_HELMET, 1290, 3.0f, 0 }, /* Moby1290Update */
-    { 10, RZ_MAGNEBOOTS, 18, 5.0f, 0 },     /* SpinningPickupUpdate */
-    { 12, RZ_RARITANIUM, 37, 2.0f, 1 },     /* Moby37Update */
-    { 14, RZ_MORPH_O_RAY, 1354, 1.0f, 0 },  /* CollectiblePickupUpdate */
-    { 15, RZ_BOLT_GRABBER, 1388, 3.0f, 0 }, /* Moby1388Update */
-    { 17, RZ_CODEBOT, 1428, 3.0f, 0 },      /* Moby1428Update */
+    { 2, RZ_TRESPASSER, 1005, 1.0f },    /* Moby1005Update */
+    { 4, RZ_SUCK_CANNON, 1120, 3.0f },   /* suck_cannon_update */
+    { 6, RZ_HYDRODISPLACER, 1016, 1.0f }, /* Moby1005Update */
+    { 9, RZ_PILOTS_HELMET, 1290, 3.0f }, /* Moby1290Update */
+    { 10, RZ_MAGNEBOOTS, 18, 5.0f },     /* SpinningPickupUpdate */
+    { 14, RZ_MORPH_O_RAY, 1354, 1.0f },  /* CollectiblePickupUpdate */
+    { 15, RZ_BOLT_GRABBER, 1388, 3.0f }, /* Moby1388Update */
+    { 17, RZ_CODEBOT, 1428, 3.0f },      /* Moby1428Update */
 };
 #define PICKUP_SITES    (sizeof(PICKUPS) / sizeof(PICKUPS[0]))
 #define PICKUP_IDLE     1
@@ -788,7 +786,7 @@ static s32 pickup_touched(Moby *moby, const struct PickupSite *site)
     f32 dy = g_hero.motion.pos.f[1] - pos[1];
     f32 dz = g_hero.motion.pos.f[2] - pos[2];
     f32 r = site->radius + PICKUP_SLACK;
-    if (!site->stateless && (s8)moby->state != PICKUP_IDLE) {
+    if ((s8)moby->state != PICKUP_IDLE) {
         return 0;
     }
     return dx * dx + dy * dy < r * r && dz < PICKUP_HEIGHT && -dz < PICKUP_HEIGHT && g_hero.health.hp > 0;

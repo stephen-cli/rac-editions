@@ -104,20 +104,26 @@ JALR_V1 = 0x0060F809
 # classes get the view too.
 GIVER_FUNCTIONS = ("func_L00_002D7298",    # InfobotUpdate: deletes itself once its planet is unlocked
                    "func_L10_002E9718",    # NanotechVendorUpdate: the two upgrades' flags
-                   "func_L11_002CC950",    # Moby37Update: the Raritanium
+                   "func_L12_002E7FC8",    # UpdateMoby_282, Hoven's miner: the Raritanium's flag, his banner after it
+                   "func_L11_002F21B0",    # UpdateMoby_298, Pokitaru's Persuader trader: the Persuader's byte in
+                                           # item_available, his banner after it
                    "func_L00_002A5218",    # Moby1005Update: the Trespasser and Hydrodisplacer pickups
                    "func_L00_002C2A20",    # class 188's update, whose helper Moby188_StateStep gives an item
+                   "func_L11_002D2168",    # UpdateMoby_114, Pokitaru's resort owner: his helper gives the O2 Mask
+                                           # after the jet, and at a load he deletes himself once it is had
                    "func_L05_00317F80",    # UpdateMoby_918, the Rilgar race's host: the Zoomerator's flag at a win
                    "func_L06_002F69D0",    # UpdateMoby_1028: Blarg Station's Hydrodisplacer, once owned with Clank
                                            # out: the bridge, trigger, HelpDesk line, banner and autosave
                    "func_L06_002FDA70")    # UpdateMoby_1061: its scene 3, once the Hydrodisplacer is owned
-# Givers that set a flag and show their own banner, right after it or on a later update after their
-# autosave: the Rilgar race's "You won a Platinum Zoomerator!", the Nanotech vendor's "Premium/Ultra
-# Nanotech" message and Blarg Station's "You've found the Hydrodisplacer!" would replace the Randomizer's
-# banner.
+# Givers that set a flag or an item's byte and show their own banner, right after it or on a later update
+# after their autosave: the Rilgar race's "You won a Platinum Zoomerator!", the Nanotech vendor's
+# "Premium/Ultra Nanotech" message, Blarg Station's "You've found the Hydrodisplacer!", Hoven's miner's
+# Raritanium and Pokitaru's trader's Persuader would replace the Randomizer's banner.
 FLAG_BANNER_FUNCTIONS = ("func_L05_00317F80",    # UpdateMoby_918
                          "func_L10_002E9718",    # NanotechVendorUpdate
-                         "func_L06_002F69D0")    # UpdateMoby_1028
+                         "func_L06_002F69D0",    # UpdateMoby_1028
+                         "func_L12_002E7FC8",    # UpdateMoby_282, the miner
+                         "func_L11_002F21B0")    # UpdateMoby_298, the trader
 LEVELS = 19
 
 

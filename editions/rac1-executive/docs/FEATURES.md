@@ -3850,9 +3850,24 @@ when the update returns, with any other byte the giver changed kept, and a
 grant inside the update puts the real arrays back for its duration. The
 givers' classes come from the same scan: the UpdateMoby roles
 (config/overlays/names.tsv) of the functions the GiveItem and UnlockPlanet
-calls sit in, plus the infobot, the Nanotech vendor, the Raritanium pickup
-(Moby37Update), the Trespasser and Hydrodisplacer pickups (Moby1005Update)
-and class 188, whose helper gives an item (gen_rz.c, per level). A moby's
+calls sit in, plus the infobot, the Nanotech vendor, the Trespasser and Hydrodisplacer pickups (Moby1005Update)
+and class 188, whose helper gives an item (gen_rz.c, per level), and
+Pokitaru's resort owner (class 114, from 2026-12-22), whose helper gives
+the O2 Mask after the jet. Before then he ran without the view: once the
+real O2 Mask was owned from another check, any load of Pokitaru after his
+hangar talk deleted him, as retail does once the mask is had, and the jet's
+check was never given. Also from 2026-12-22: Hoven's miner (class 282,
+miner_update), who gives the Raritanium by setting its flag himself, and
+Pokitaru's trader (class 298), who sets the Persuader's byte in
+item_available himself rather than call GiveItem; both show their own
+banner right after, so both are FLAG_BANNER_FUNCTIONS too. Before then both
+gave their retail item whatever their check held, with retail's banner
+(its name hidden: "You got ???"), and a run whose logic needed the miner's
+check could not be finished. The Raritanium pickup (Moby37Update, class 37)
+that was thought to be Hoven's giver is placed in no level, and is no
+longer listed, nor a stand-in host (PICKUPS). An item's byte
+that turns 1 under the view is its check collected, as a special item's
+flag is (view_restore). A moby's
 class is its `oclass`, the halfword at +0xA6 (include/moby.h; the edition's
 other code reads it there too). The builds up to 2026-10-24 read +0xBC,
 the command byte and its padding, so no giver was ever recognised and the

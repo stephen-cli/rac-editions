@@ -259,33 +259,24 @@ static void view_apply(s32 L)
 
 static void receive(s32 check, s32 item, s32 L);
 
-/* Under the view: a special item's byte turned 1 and its check is not collected yet. */
-static s32 flag_turned(void)
-{
-    s32 i, check;
-    for (i = 0; i < FLAG_BYTES; i++) {
-        check = check_of_flag(i);
-        if (in_view(check, view_level) && gSpecialItems[i] && !ee_rz_check_collected(check)) {
-            return 1;
-        }
-    }
-    return 0;
-}
-
-/* The real arrays back. A byte the view did not replace keeps what the giver did to it. A special item's byte that
- * turned 1 under the view is its check collected, which gives its item (the Nanotech vendor's own change of the
- * health maximum goes with the view). */
+/* The real arrays back. A byte the view did not replace keeps what the giver did to it. A special item's byte or an
+ * item's byte that turned 1 under the view is its check collected, which gives its item: the flags of the special
+ * items' givers, and the Persuader's byte, which Pokitaru's trader sets himself rather than call GiveItem (the
+ * Nanotech vendor's own change of the health maximum goes with the view). A check collected here is `granted`. */
 static void view_restore(s32 L)
 {
-    s32 i, check;
+    s32 i, check, item_check = -1;
     if (!view_on) {
         return;
     }
     view_on = 0;
     for (i = 0; i < ITEMS; i++) {
-        if (!in_view(check_of_item_id(i), view_level)) {
+        check = check_of_item_id(i);
+        if (!in_view(check, view_level)) {
             real_inventory[i] = item_available[i];
             real_had[i] = items_acquired[i];
+        } else if (item_available[i] && !ee_rz_check_collected(check)) {
+            item_check = check;
         }
         item_available[i] = real_inventory[i];
         items_acquired[i] = real_had[i];
@@ -303,6 +294,7 @@ static void view_restore(s32 L)
             gSpecialItems[i] = real_flags[i];
         } else if (gSpecialItems[i] && !ee_rz_check_collected(check)) {
             ee_rz_set_collected(check);
+            granted = check;
             gSpecialItems[i] = real_flags[i];
             if (i == FLAG_PREMIUM || i == FLAG_ULTRA) {
                 set_health_maximum();
@@ -313,6 +305,9 @@ static void view_restore(s32 L)
         } else {
             gSpecialItems[i] = real_flags[i];
         }
+    }
+    if (item_check >= 0) {
+        rz_play_collect(item_check, L);             /* once every real byte is back: its grant writes them */
     }
 }
 
@@ -442,10 +437,13 @@ void ee_rz_item_banner_c(s32 text, s32 ticks, s32 L)
         rz_show_item_banner(pending_check, pending_item, L);
         return;
     }
-    if (active && view_on && flag_turned()) {
-        view_restore(L);                    /* collects the special item's check, with the Randomizer's banner */
-        view_apply(L);
-        return;
+    if (active && view_on) {
+        s32 before = granted;
+        view_restore(L);                    /* collects a check whose byte the giver set, with the Randomizer's */
+        view_apply(L);                      /* banner */
+        if (granted != before) {
+            return;
+        }
     }
     if (active && nanotech_check >= 0 && (text == TEXT_PREMIUM_BOUGHT || text == TEXT_ULTRA_BOUGHT)) {
         rz_show_item_banner(nanotech_check, ee_rz_layout_item(nanotech_check), L);
