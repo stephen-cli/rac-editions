@@ -28,7 +28,7 @@ Outputs in build/modseg/: modseg.elf, modseg.bin (the segment image),
 modseg.sym (exported function -> address, for tools/overlay_patch.py), modseg.base (the base, in hex, for
 tools/release.py to load the segment where it is linked).
 
-  python tools/modseg.py [--openrac DIR] [--base 0x9E000]
+  python tools/modseg.py [--openrac DIR] [--base 0x96000]
 """
 import argparse
 import re
@@ -145,13 +145,16 @@ PROGRAMS = 21                     # 19 levels, the boot executable, frontbin (FE
 # addresses, so a func_XXXXXXXX or D_XXXXXXXX above that is a different
 # address in every level and must go through a per-level table.
 CORE_END = 0x15F000
-DEFAULT_BASE = 0x0009E000      # the base the owner's PS3 has run since 2026-10-25
+# The kernel's ELF loader keeps 0x84000-0x95560 and the game touches nothing from there to the segment's end
+# limit (the canary test below), so the segment starts on the first page boundary above the loader. The base
+# was 0x9E000 until 2026-12-22, when the segment had filled to 0x40 bytes under its end limit; the PS3 has not
+# run a build at this base yet.
+DEFAULT_BASE = 0x00096000
 # The highest end tested. A build filled to 0xFC000 with a canary pattern (2026-10-27) booted in PCSX2, took the
 # pad on the title screen, loaded a level, saved to the card and quit to the title, and nothing but its own
 # variables changed in the segment: no other code writes below 0xFC000. The same image ran on the PS3 (2026-10-30)
 # through the title, levels, a card save and a quit to the title. (A segment ending at 0xF2580 had once left
-# the title deaf to the pad, which the canary build did not repeat; the end limit was 0xF2380 until then.) The
-# kernel's ELF loader keeps 0x84000-0x95560, so a base down to 0x96000 has room too, untested on the PS3.
+# the title deaf to the pad, which the canary build did not repeat; the end limit was 0xF2380 until then.)
 SEGMENT_END_LIMIT = 0x000FC000
 
 

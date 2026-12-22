@@ -29,7 +29,7 @@ the in-place image.
 ## The mod segment (resident code in C)
 
 `tools/modseg.py` compiles `src/*.c` with the game's own compiler (SN GCC
-2.95.3, `-O2 -G0`), links it at **0x0009E000** against the game's symbols,
+2.95.3, `-O2 -G0`), links it at **0x00096000** against the game's symbols,
 and writes a flat image that OpenRAC's `tools/boot_elf.py --segment` carries
 in the boot executable as a second loadable segment. The console's ELF
 loader places it in RAM at boot; level programs replace memory from 0x15F000
@@ -83,10 +83,12 @@ sector 2058000).
   the title and loaded the save again, playing on through each step; the
   PS3 has no way to read memory back, so the first real build whose segment
   ends past 0xF2380 is the PS3's check that nothing there writes into it.
-  So SEGMENT_END_LIMIT is now 0xFC000, the base stays at 0x9E000, and
-  0x95564-0x9E000 (the ELF loader ends at 0x95560) stayed zero throughout,
-  room for a lower
-  base if ever needed. The game's level-load staging buffer
+  So SEGMENT_END_LIMIT is now 0xFC000, and
+  0x95564-0x9E000 (the ELF loader ends at 0x95560) stayed zero throughout.
+  The base moved down into that room, to 0x96000, on 2026-12-22, when the
+  segment had filled to 0x40 bytes under its end limit: 0x8000 bytes more.
+  A build at this base boots, loads a save and plays in PCSX2 (a card save
+  was not made); the PS3 has not run one yet. The game's level-load staging buffer
   is at 0xFE0000 (whole level data range), the frontend's near 0x1FF7FF0;
   both in the upper half of RAM.
 - The mod segment is the default route; the cave shim of x4 remains as
