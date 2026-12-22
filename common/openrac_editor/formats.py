@@ -83,14 +83,9 @@ def wad(data: bytes, limit: int = 64 << 20) -> bytes:
         raise FormatError("invalid compressed WAD size")
     pos = 16
     out = bytearray()
+    truncated = "truncated WAD packet"
 
-    def byte() -> int:
-        nonlocal pos
-        if pos >= end:
-            raise FormatError("truncated WAD packet")
-        pos += 1
-        return data[pos - 1]
-
+    # Reads are inlined (no helper per byte): a level's sections hold millions of packets.
     def literal(count: int) -> None:
         nonlocal pos
         if pos + count > end or len(out) + count > limit:
@@ -99,45 +94,73 @@ def wad(data: bytes, limit: int = 64 << 20) -> bytes:
         pos += count
 
     if pos < end and data[pos] > 0x11:
-        literal(byte() - 0x11)
+        pos += 1
+        literal(data[pos - 1] - 0x11)
     # Retail traps (teq) on a literal run that follows literals.
     needs_match = bool(out)
     while pos < end:
-        tag = byte()
+        tag = data[pos]
+        pos += 1
         if tag < 0x10:
             if needs_match:
                 raise FormatError("consecutive WAD literal runs")
-            literal(tag + 3 if tag else byte() + 18)
+            if tag:
+                count = tag + 3
+            elif pos < end:
+                count = data[pos] + 18
+                pos += 1
+            else:
+                raise FormatError(truncated)
+            literal(count)
             needs_match = True
             continue
         if tag >= 0x40:
-            distance = 1 + ((tag >> 2) & 7) + byte() * 8
+            if pos >= end:
+                raise FormatError(truncated)
+            distance = 1 + ((tag >> 2) & 7) + data[pos] * 8
+            pos += 1
             count = (tag >> 5) + 1
-        elif tag >= 0x20:
-            count = (tag & 31 or byte() + 31) + 2
-            lo, hi = byte(), byte()
-            distance = 1 + (lo >> 2) + hi * 64
         else:
-            count = tag & 7 or byte() + 7
-            lo, hi = byte(), byte()
-            distance = (tag & 8) * 2048 + (lo >> 2) + hi * 64
-            if distance:
-                distance += 0x4000
+            count = tag & 31 if tag >= 0x20 else tag & 7
+            if not count:
+                if pos >= end:
+                    raise FormatError(truncated)
+                count = data[pos] + (31 if tag >= 0x20 else 7)
+                pos += 1
+            if pos + 2 > end:
+                raise FormatError(truncated)
+            lo, hi = data[pos], data[pos + 1]
+            pos += 2
+            if tag >= 0x20:
                 count += 2
-            elif count == 1:
-                count = 0
+                distance = 1 + (lo >> 2) + hi * 64
             else:
-                pos = 16 + (pos - 16 + 0x1fff) // 0x2000 * 0x2000
-                if pos > end:
-                    raise FormatError("WAD block skip exceeds compressed size")
-                needs_match = False
-                continue
+                distance = (tag & 8) * 2048 + (lo >> 2) + hi * 64
+                if distance:
+                    distance += 0x4000
+                    count += 2
+                elif count == 1:
+                    count = 0
+                else:
+                    pos = 16 + (pos - 16 + 0x1fff) // 0x2000 * 0x2000
+                    if pos > end:
+                        raise FormatError("WAD block skip exceeds compressed size")
+                    needs_match = False
+                    continue
         if distance > len(out) or len(out) + count > limit:
             raise FormatError("WAD match exceeds history or output limit")
-        for _ in range(count):
-            out.append(out[-distance])
+        # A copy that overlaps itself repeats its last DISTANCE bytes, as the game's byte loop does.
+        start = len(out) - distance
+        if distance >= count:
+            out += out[start:start + count]
+        else:
+            out += (out[start:] * (count // distance + 1))[:count]
         trailing = data[pos - 2] & 3
-        literal(trailing)
+        if trailing:
+            if pos + trailing > end or len(out) + trailing > limit:
+                raise FormatError("WAD literal exceeds input or output limit")
+            out += data[pos:pos + trailing]
+            pos += trailing
         needs_match = trailing != 0
     return bytes(out)
 

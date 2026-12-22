@@ -52,6 +52,21 @@ def versions(root: Path | str | None = None) -> list[tuple[dict, str, dict]]:
     return [(game, name, version) for game in load_all(root) for name, version in game["versions"].items()]
 
 
+# The systems an installed launcher runs on: its installers' (Windows, Linux on x86-64 and arm64,
+# macOS on Apple silicon) and its APK.
+SYSTEMS = ("windows", "linux", "macos", "android")
+
+
+def shipped(system: str | None = None, root: Path | str | None = None) -> list[str]:
+    """The port's programs an installed launcher carries (rac1-pal, ...), the one list CI builds
+    them by (.github/workflows/launcher.yml, tools/bundle_standalone.py, tools/build_android.py):
+    every version whose manifest's "ship" names SYSTEM (any system when None), in game order."""
+    if system is not None and system not in SYSTEMS:
+        raise ValueError(f"{system} is none of {', '.join(SYSTEMS)}")
+    return [f"{game['id']}-{name}" for game, name, version in versions(root)
+            if version.get("ship") and (system is None or system in version["ship"])]
+
+
 def version_dir(game: dict, name: str) -> str:
     """Version NAME's directory, relative to the top of OpenRAC: its "dir" in game.json (the game's
     decompilation, games/<game>/decomp, for a version built from it), else games/<game>/<version>."""

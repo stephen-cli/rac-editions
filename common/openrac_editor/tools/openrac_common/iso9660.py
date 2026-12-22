@@ -79,7 +79,8 @@ def root_directory(f: BinaryIO) -> tuple[int, int] | None:
 def records(f: BinaryIO, lba: int, size: int) -> Iterator[tuple[bytes, int, int, int]]:
     """(raw name, first sector, size, flags) of each record of the directory at LBA of SIZE bytes,
     its own and its parent's included, in the order the disc has them. Raises IsoError for a
-    record cut short by the end of the directory (or of the image)."""
+    record shorter than its fixed fields, running past the end of the directory (or of the image),
+    or whose name runs past its record."""
     f.seek(lba * SECTOR)
     data, at = f.read(size), 0
     while at < len(data):
@@ -88,10 +89,14 @@ def records(f: BinaryIO, lba: int, size: int) -> Iterator[tuple[bytes, int, int,
         if length == 0:
             at = (at // SECTOR + 1) * SECTOR
             continue
-        # Its fixed fields end where its name starts; a damaged image can end inside them.
-        if at + RECORD_NAME > len(data):
+        # Its fixed fields end where its name starts; a damaged image can claim a length shorter
+        # than the header, run past the directory, or declare a name longer than the record.
+        if length < RECORD_NAME or at + length > len(data):
             raise IsoError("a directory record is cut short")
-        name = data[at + RECORD_NAME:at + RECORD_NAME + data[at + RECORD_NAME_LENGTH]]
+        name_len = data[at + RECORD_NAME_LENGTH]
+        if RECORD_NAME + name_len > length:
+            raise IsoError("a directory record is cut short")
+        name = data[at + RECORD_NAME:at + RECORD_NAME + name_len]
         yield (name, struct.unpack_from("<I", data, at + RECORD_EXTENT)[0],
                struct.unpack_from("<I", data, at + RECORD_LENGTH)[0], data[at + RECORD_FLAGS])
         at += length

@@ -78,6 +78,9 @@ class MobyClass:
     # The class's glow colour (header 0x40, RGBA, R low): non-zero gives its mobys mode 0x10, and
     # the glow packets' vertices (light slot -2) are then drawn unlit in it, blended over the rest.
     glow_rgba: int = 0
+    # Up Your Arsenal: its textures with its other palettes (class_palettes), by palette number,
+    # then texture number; empty for a class with one palette.
+    palettes: dict[int, dict[int, Texture]] = field(default_factory=dict)
 
 
 def unpacks(data: bytes) -> list[tuple[int, int, int, bytes]]:
@@ -448,6 +451,39 @@ def bangle_classes(data: bytes, remap: bytes | list[int], class_id: int, fmt: ga
     return result
 
 
+def class_palettes(level, data: bytes, remap: bytes | list[int]) -> dict[int, dict[int, Texture]]:
+    """Up Your Arsenal: a class's textures with its other palettes, by palette number, then
+    texture number. Header byte 0xb counts the textures (high nibble) and the palettes of each
+    (low). The CLUTs (1 KB each, RGBA32 in CSM1 order, as the level's texture table has them) sit
+    before the texture table (+0x20): texture j's palette i at (j * palettes + i) KB from the
+    first, and 16 bytes before them a halfword per texture that the class loader fills with its
+    CLUT's address (multiplayer map 40's 0x0046C924). Palette 0 is the texture's own CLUT. A moby
+    with byte +0x7e bit 7 set is drawn with palette (+0x7e >> 4) & 7, which MobyProc uploads over
+    the textures' CLUTs (map 40's 0x0047F670 and 0x004784E8): the multiplayer troopers (class
+    4255 and its part 4254) pick their team's, 0 blue, 1 red, 2 grey. Only the palettes that
+    differ from the texture's own go out."""
+    count = data[0xb] if len(data) > 0xb else 0
+    textures, palettes = count >> 4, count & 0xf
+    if not textures or palettes < 2 or len(data) < 0x24:
+        return {}
+    table, = unpack("<i", data, 0x20)
+    first = table - textures * palettes * 1024
+    if first < HEADER_SIZE or table > len(data):
+        return {}
+    result = {}
+    for j in range(textures):
+        number = remap[j]
+        texture = level.textures.get(("moby", number)) if number != 255 else None
+        if texture is None:
+            continue
+        for i in range(1, palettes):
+            at = first + (j * palettes + i) * 1024
+            clut = bytes(data[at:at + 1024])
+            if clut != texture.palette:
+                result.setdefault(i, {})[number] = Texture(texture.width, texture.height, texture.pixels, clut)
+    return result
+
+
 def moby_classes(level) -> dict[int, MobyClass | None]:
     """Class number -> decoded class, or None for a class without a blob,
     for every entry of the core index's moby class table. Ratchet (class 0)
@@ -509,6 +545,9 @@ def moby_classes(level) -> dict[int, MobyClass | None]:
             result[class_id] = fallback(level, level.block(start), remap, class_id, fmt, exc, mesh_file)
         if fmt.moby_bangles and mesh_file is None:
             result.update(bangle_classes(level.block(start), remap, class_id, fmt, level.problems))
+        # Its other palettes, on the class (its bangles wear the same textures; port.py lists them).
+        if fmt.moby_palettes and mesh_file is None and not bound and result[class_id] is not None:
+            result[class_id].palettes = class_palettes(level, level.block(start), remap)
     # His looks past the first are classes of their own: his skeleton with another pack's packets.
     # The port asks for the class of the pack the game loaded (rac2/profile.cpp).
     starts = {c: s for s, c in (unpack("<ii", e) for e in level.table(0x18, 32))}
@@ -522,7 +561,13 @@ def moby_classes(level) -> dict[int, MobyClass | None]:
                                                        [ITEM_TEXTURES + number] * 16, WRENCH_FORM_CLASSES + number,
                                                        fmt, mesh_file)
     for class_id, (blob, place) in level.items.items():
-        result[class_id] = lenient(level, blob, [ITEM_TEXTURES + place] * 16, class_id, fmt)
+        remap = [ITEM_TEXTURES + place] * 16
+        result[class_id] = lenient(level, blob, remap, class_id, fmt)
+        # Its bangles, as a level class's: Up Your Arsenal's guns add parts by their level (the
+        # Shock Blaster's, 6243, sets its bangle word to 2 at V2 and 3 at V3 and V4:
+        # shock_blaster_update, Veldin's func_L01_0036B670), which the port draws by that word.
+        if fmt.moby_bangles:
+            result.update(bangle_classes(blob, remap, class_id, fmt, level.problems))
     # The classes Up Your Arsenal's scenes load while they play (level.scene_classes): Clank in a
     # scene is class 10, the gun the Ranger hands over on Veldin 7322; not in the level's table.
     for class_id, (blob, remap) in level.scene_classes.items():

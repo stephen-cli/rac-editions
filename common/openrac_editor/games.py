@@ -145,6 +145,7 @@ class Format:
     moby_glow: bool = True              # a class header's byte 0xa is its first glow packet
     moby_glow_tail: bool = False        # a packet's vertex table counts its last vertices as glow ones (Going Commando)
     moby_bangles: bool = False          # a class's bangles (header byte 0x2c) go out as classes of their own (Going Commando)
+    moby_palettes: bool = False         # a class's other palettes (header byte 0xb) go out for the mobys that pick one (Up Your Arsenal)
     moby_lights: bool = False           # the gameplay file's light sets go out for the mobys (Going Commando)
     moby_empty_slots: bool = False      # a face may use an empty texture slot: drawn untextured
     sky_short_shells: bool = False      # a sky shell's cluster count and flags are s16 (Up Your Arsenal, Deadlocked)
@@ -230,7 +231,7 @@ RAC2 = Format("rac2", "Ratchet & Clank: Going Commando", ties=0x34, shrubs=0x40,
 RAC3 = Format("rac3", "Ratchet & Clank: Up Your Arsenal", ties=0x34, shrubs=0x40, mobys=0x4c, moby=UYA_MOBY,
               tie_header=UYA_TIE, moby_sound_remap=True, maps_in_textures=True, sky_short_shells=True,
               world_lighting=True, moby_glow_tail=True, moby_lights=True, moby_bangles=True,
-              bound_textures=True, level_names=LEVEL_NAMES["rac3"], **LATER)
+              moby_palettes=True, bound_textures=True, level_names=LEVEL_NAMES["rac3"], **LATER)
 RAC4 = Format("rac4", "Ratchet: Deadlocked", ties=0x08, shrubs=0x14, mobys=0x30, moby=DL_MOBY,
               tie_header=UYA_DL_TIE, ratchet_sequences=False, swizzled_textures=True, skeleton_3x4=True,
               moby_animations=False, sky_short_shells=True, level_names=LEVEL_NAMES["rac4"], **LATER)

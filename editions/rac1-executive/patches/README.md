@@ -1,11 +1,11 @@
 # Patches against OpenRAC
 
-Base: OpenRAC master commit 21c0f366ac8d2278e84050dc2f05b8f371f1a407
+Base: OpenRAC master commit 9258f9a7dc4e32ebd1f912c5d09870ec9824aca4
 Branch: executive-edition
 
 What the edition adds to OpenRAC, as one diff against the base:
 
-     .../0004-mount-a-linked-toolchain.patch            |  43 +++++
+     .../0006-mount-a-linked-toolchain.patch            |  43 +++++
      games/rac1/decomp-patches/README.md                |  12 ++
      games/rac1/decomp-patches/files/tools/boot_elf.py  | 120 +++++++++++++
      games/rac1/decomp-patches/files/tools/iso_patch.py | 191 +++++++++++++++++++++

@@ -1,6 +1,7 @@
 {
   "id": "rac3",
   "title": "Ratchet & Clank: Up Your Arsenal",
+  "short": "UYA",
   "year": 2004,
   "titles": {
     "pal": "Ratchet & Clank 3"
@@ -11,9 +12,9 @@
     "repo": "https://github.com/OpenRAC/rac3-decomp",
     "branch": "master",
     "license": "GPL-3.0",
-    "commit": "ca6d5e7736c023a9abf47f5995c3a9ed502b3a7f",
-    "date": "2026-11-26",
-    "imported": "2026-11-26"
+    "commit": "57301d1e58ce66fbf49ec4263a26603c4e56628b",
+    "date": "2026-12-12",
+    "imported": "2026-12-12"
   },
   "versions": {
     "ntsc": {
@@ -47,9 +48,9 @@
         "repo": "https://github.com/OpenRAC/rac3-decomp",
         "branch": "master",
         "license": "GPL-3.0",
-        "commit": "ca6d5e7736c023a9abf47f5995c3a9ed502b3a7f",
-        "date": "2026-11-26",
-        "imported": "2026-11-26"
+        "commit": "57301d1e58ce66fbf49ec4263a26603c4e56628b",
+        "date": "2026-12-12",
+        "imported": "2026-12-12"
       },
       "build": {
         "host": "Linux natively (wibo, binutils 2.10-ee); macOS through wibo-macos; the NTSC-U programs with tools/asm_build.py --version us (docs/versions.md)",
@@ -95,6 +96,7 @@
     },
     "pal": {
       "region": "PAL (Europe)",
+      "ship": ["windows", "linux", "macos"],
       "serial": "SCES_524.56",
       "bytematch": "OpenRAC/rac3-decomp",
       "disc": {
@@ -124,9 +126,9 @@
         "repo": "https://github.com/OpenRAC/rac3-decomp",
         "branch": "master",
         "license": "GPL-3.0",
-        "commit": "ca6d5e7736c023a9abf47f5995c3a9ed502b3a7f",
-        "date": "2026-11-26",
-        "imported": "2026-11-26"
+        "commit": "57301d1e58ce66fbf49ec4263a26603c4e56628b",
+        "date": "2026-12-12",
+        "imported": "2026-12-12"
       },
       "build": {
         "host": "Linux natively (wibo, binutils 2.10-ee); macOS through wibo-macos; tools/build.py for the core programs and tools/build_levels.py for the levels (README.md)",

@@ -2,7 +2,7 @@
   "openrac": {
     "url": "https://github.com/stephen-cli/OpenRAC",
     "branch": "executive-edition",
-    "commit": "e67b6b5260c43c46423a0b14afcb7fe05cfbabcb",
+    "commit": "f076295f36b47c1ecab63862e5ed84c911800f0e",
     "vendor": {
       "to": "common/openrac_editor",
       "files": {
