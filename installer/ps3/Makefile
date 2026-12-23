@@ -42,8 +42,9 @@ $(BUILD)/libcore.a: $(CORE_OBJECTS)
 
 # The app's version in PARAM.SFO (APP_VER, which the XMB shows): the payload's, when it is a release's tag, as its
 # major and minor numbers, two digits each (v1.2.3 is 01.02; the patch number is left out); 00.00 (the template's)
-# between releases.
-PAYLOAD_VERSION := $(if $(PAYLOAD),$(shell sed -n 's/^ *"version": "\(.*\)",*$$/\1/p' $(PAYLOAD)/edition.json))
+# between releases. A payload written on Windows has CRLF line endings, so edition.json's carriage returns go
+# before sed, whose $ would not match ahead of them.
+PAYLOAD_VERSION := $(if $(PAYLOAD),$(shell tr -d '\r' < $(PAYLOAD)/edition.json | sed -n 's/^ *"version": "\(.*\)",*$$/\1/p'))
 APP_VER := $(shell echo '$(PAYLOAD_VERSION)' | sed -n 's/^v\([0-9]\{1,2\}\)\.\([0-9]\{1,2\}\)\.[0-9]\{1,\}$$/\1 \2/p' \
 	| xargs -r printf '%02d.%02d')
 ifneq ($(filter v%,$(PAYLOAD_VERSION)),)
