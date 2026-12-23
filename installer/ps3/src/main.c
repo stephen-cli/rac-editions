@@ -65,6 +65,10 @@ int main(int argc, char **argv)
     bool update_started = false;
     Uint32 timing_since = SDL_GetTicks(), frame_started = timing_since, slowest = 0;
     unsigned timed_frames = 0;
+    /* the PPU's part of a frame (the screen's work and its triangles sent), apart from the wait for the flip, which
+       holds the RSX's drawing and the TV's refresh: microseconds, summed and the most */
+    double work_total = 0, work_most = 0;
+    const double per_us = (double)SDL_GetPerformanceFrequency() / 1e6;
     while (!platform_quitting() && !screens.quit && !script_quitting()) {
         /* into the log, every 5 seconds: how long frames take */
         Uint32 now_ms = SDL_GetTicks();
@@ -72,12 +76,15 @@ int main(int argc, char **argv)
         frame_started = now_ms;
         timed_frames++;
         if (now_ms - timing_since >= 5000) {
-            printf("frames: %u ms each, slowest %u ms, on %s\n", (unsigned)((now_ms - timing_since) / timed_frames),
-                   (unsigned)slowest, screens_state(&screens, &session));
+            printf("frames: %u ms each, slowest %u ms; the PPU's work %.1f ms each, at most %.1f ms; on %s\n",
+                   (unsigned)((now_ms - timing_since) / timed_frames), (unsigned)slowest,
+                   work_total / timed_frames / 1000, work_most / 1000, screens_state(&screens, &session));
             timing_since = now_ms;
             timed_frames = 0;
             slowest = 0;
+            work_total = work_most = 0;
         }
+        Uint64 work_started = SDL_GetPerformanceCounter();
         unsigned now = platform_pad() | script_pad();
         unsigned pressed = now & ~held;
         held = now;
@@ -91,6 +98,9 @@ int main(int argc, char **argv)
         }
         screens_frame(&screens, &session, pressed);
         ui_finish();
+        double work = (double)(SDL_GetPerformanceCounter() - work_started) / per_us;
+        work_total += work;
+        work_most = work > work_most ? work : work_most;
         SDL_Surface *shot = draw_end(script_shot_due());
         script_save_shot(shot);
     }
