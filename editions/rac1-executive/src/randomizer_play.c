@@ -465,16 +465,17 @@ void ee_rz_item_banner_c(s32 text, s32 ticks, s32 L)
     LVL(L, queue_dialogue_message, BannerFn)(text, ticks);
 }
 
-/* ShowPlanetBanner(planet): none for a planet whose unlock was a check just redirected; the Randomizer's own banner
- * for an infobot it is giving. */
+/* ShowPlanetBanner(planet): the Randomizer's own banner for an infobot it is giving, which comes first: a check
+ * holding its own infobot (Batalia's deserter's Gaspar infobot) is given that same planet's banner. None for a
+ * planet whose unlock was a check just redirected. */
 void ee_rz_planet_banner_c(s32 planet, s32 L)
 {
-    if (active && planet == suppress_planet_banner) {
-        suppress_planet_banner = 0;
-        return;
-    }
     if (active && pending_item != RZ_ITEM_NONE) {
         rz_show_item_banner(pending_check, pending_item, L);
+        return;
+    }
+    if (active && planet == suppress_planet_banner) {
+        suppress_planet_banner = 0;
         return;
     }
     LVL(L, queue_planet_unlock_message, PlanetFn)(planet);
