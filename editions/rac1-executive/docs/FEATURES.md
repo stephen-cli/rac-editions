@@ -5366,7 +5366,7 @@ Alien Queen, Amoeboid, Extermibot, Extermitank, Sharkigator, Bomb-o-matic, Homin
 Blargian Snagglebeast, Scoutbot, Blarg Paratrooper, Cannonball Tank, Bolt Thief, Seeker, Chomper, Toxic Crab, Darter, Screamer, Blarg Saucer, Puffoid, Psy-tcopus, Anklebiter,
 Robosquawker, Blarg Gunner, Blarg Space Fighter, Qwark's Starfighter, Minibomber, Plasmabot, Machinegun Turret v2,
 Blarg Heavy Interceptor, Sentry-bot, Ultra-Mech Unlimited, Blarg Elite Commando, Blarg Armed Transport, Test Dummy,
-Rocket Tank, Dark Gadge-Bot and Ultra Drek-Mech (the Sentry-bot without a picture yet). The last is the Ultra Supreme
+Rocket Tank, Dark Gadge-Bot and Ultra Drek-Mech, each with its picture. The last is the Ultra Supreme
 Executive Chairman Drek-Mech (Limited Edition): the name box holds about twenty characters, so the entry's text
 carries the full name. English only.
 
