@@ -5205,6 +5205,10 @@ first: the infobot taken as a world infobot, or the trigger set if it is gone,
 and the shuttle back to state 1. Retail's sequence plays only for Rilgar's own
 infobot, not yet collected. Tested in PCSX2 with the shuttle put in state 6 by
 hand: the item's banner, no cutscene, the screen as in play.
+Retail's state 6 also asks for the level's music (request_music_track(0,
+10)) once the warship's track has run out on the ride; taken first, the
+state skipped that, and the rest of the level was silent. It asks for it
+too from 2026-12-23.
 
 ## rz: a live stand-in bolt is removed off play (2026-11-07) — built; awaiting test
 

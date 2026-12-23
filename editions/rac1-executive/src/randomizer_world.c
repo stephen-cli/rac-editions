@@ -42,6 +42,7 @@
 DECLARE_LVL(DeleteMoby);                    /* DeleteMoby(moby) */
 DECLARE_LVL(CreateMoby);                    /* CreateMoby(class_id) */
 DECLARE_LVL(func_L00_002512D8);             /* SetLevelTriggerDone(mission) */
+DECLARE_LVL(func_L00_002664B0);             /* request_music_track(track, stinger) */
 DECLARE_LVL(fast_atan2);                    /* fast_atan2(dx, dy): the yaw of a direction */
 DECLARE_LVL(func_L00_00251E30);             /* the level's copy of refresh_moby_spatial_bounds: a moby's
                                              * matrix and bounding sphere from its place, turn and scale */
@@ -58,6 +59,7 @@ DECLARE_LVL(func_00205270);                 /* LoadMobyClassResources(class, dec
 typedef void (*DeleteFn)(Moby *);
 typedef Moby *(*CreateFn)(s32);
 typedef void (*MissionFn)(s32);
+typedef void (*MusicFn)(s32, s32);
 typedef void (*BoundsFn)(Moby *);
 typedef f32 (*AtanFn)(f32, f32);
 typedef void (*BlendFn)(Moby *, s32, s32, s32);
@@ -1385,13 +1387,17 @@ static u16 host_key(Moby *host)
  * that sequence played anyway, and the screen stayed black after it. So the shuttle's state 6 is taken first, a
  * little wider: the infobot is taken as a world infobot's touch is (take: the trigger, the check and its banner,
  * the autosave), or, already gone, the trigger set; the shuttle goes to its idle state 1, where its states 7 and 9
- * end. Retail's sequence plays only for Rilgar's own infobot, not yet collected. */
+ * end. Retail's sequence plays only for Rilgar's own infobot, not yet collected. Retail's state 6 also brings the
+ * level's music back (request_music_track(0, 10)), after the warship's track has run out on the ride; taken
+ * first, it does that too, or the rest of the level was silent. */
 #define BLARG               6
 #define SHUTTLE_CLASS       1109
 #define SHUTTLE_AT_INFOBOT  6
 #define SHUTTLE_IDLE        1
 #define SHUTTLE_REACH       4.0f        /* the shuttle's 3.5, a little wider */
 #define SHUTTLE_TRIGGER     0           /* the level trigger the shuttle sets */
+#define LEVEL_MUSIC         0           /* request_music_track's track and stinger for the level's own music */
+#define LEVEL_MUSIC_STINGER 10
 #define RILGAR_INFOBOT      (RZ_INFOBOT_NOVALIS + 5 - 1)
 
 static s32 shuttle_takes_infobot(Moby *shuttle, s32 L)
@@ -1419,6 +1425,7 @@ static s32 shuttle_takes_infobot(Moby *shuttle, s32 L)
         }
         LVL(L, func_L00_002512D8, MissionFn)(SHUTTLE_TRIGGER);
     }
+    LVL(L, func_L00_002664B0, MusicFn)(LEVEL_MUSIC, LEVEL_MUSIC_STINGER);
     shuttle->state = SHUTTLE_IDLE;
     return 1;
 }
