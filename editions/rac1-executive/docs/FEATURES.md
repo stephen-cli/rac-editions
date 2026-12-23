@@ -3868,7 +3868,11 @@ gave their retail item whatever their check held, with retail's banner
 (its name hidden: "You got ???"), and a run whose logic needed the miner's
 check could not be finished. The Raritanium pickup (Moby37Update, class 37)
 that was thought to be Hoven's giver is placed in no level, and is no
-longer listed, nor a stand-in host (PICKUPS). An item's byte
+longer listed, nor a stand-in host (PICKUPS). Kalebo III's taxis (class
+1410, from 2026-12-23) are listed too: hidden until the Map-o-Matic is
+owned, they waited for the real byte, so with the Help Desk lady's check
+after the grind rail holding another item no taxi came; under the view
+they come once that check is collected, whatever it gave. An item's byte
 that turns 1 under the view is its check collected, as a special item's
 flag is (view_restore). A moby's
 class is its `oclass`, the halfword at +0xA6 (include/moby.h; the edition's

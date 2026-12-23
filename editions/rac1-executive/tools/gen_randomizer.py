@@ -114,7 +114,9 @@ GIVER_FUNCTIONS = ("func_L00_002D7298",    # InfobotUpdate: deletes itself once 
                    "func_L05_00317F80",    # UpdateMoby_918, the Rilgar race's host: the Zoomerator's flag at a win
                    "func_L06_002F69D0",    # UpdateMoby_1028: Blarg Station's Hydrodisplacer, once owned with Clank
                                            # out: the bridge, trigger, HelpDesk line, banner and autosave
-                   "func_L06_002FDA70")    # UpdateMoby_1061: its scene 3, once the Hydrodisplacer is owned
+                   "func_L06_002FDA70",    # UpdateMoby_1061: its scene 3, once the Hydrodisplacer is owned
+                   "func_L16_002E5848")    # UpdateMoby_1410, Kalebo III's taxis: hidden until the Map-o-Matic is
+                                           # owned, which is the Help Desk lady's check after the grind rail
 # Givers that set a flag or an item's byte and show their own banner, right after it or on a later update
 # after their autosave: the Rilgar race's "You won a Platinum Zoomerator!", the Nanotech vendor's
 # "Premium/Ultra Nanotech" message, Blarg Station's "You've found the Hydrodisplacer!", Hoven's miner's
