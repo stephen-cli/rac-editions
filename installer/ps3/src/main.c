@@ -52,7 +52,7 @@ int main(int argc, char **argv)
         return fail("fonts", error);
     }
     Client *client = client_open(places.payload, places.data, error, sizeof error);
-    screens_open(&screens);
+    screens_open(&screens, places.art);
     if (client != NULL) {
         session_open(&session, client, &places);
     } else {

@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <SDL_image.h>
 #include <SDL_ttf.h>
 
 #include "draw.h"
@@ -197,6 +198,9 @@ typedef struct {
 static Glyph glyphs[GLYPHS];
 static bool atlas_ready;
 static int shelf_x, shelf_y, shelf_h;
+/* Pictures fill the atlas from its bottom, in rows going up; glyph shelves stop above them. */
+static int pictures_top = ATLAS_H;
+static int picture_x, picture_row_bottom = ATLAS_H;
 
 static Glyph *glyph_of(int font, Uint32 code)
 {
@@ -228,7 +232,7 @@ static Glyph *glyph_of(int font, Uint32 code)
             shelf_y += shelf_h + 1;
             shelf_h = 0;
         }
-        if (atlas_ready && picture->w > 0 && shelf_y + picture->h <= ATLAS_H) {
+        if (atlas_ready && picture->w > 0 && shelf_y + picture->h < pictures_top) {
             SDL_Surface *argb = picture->format->format == SDL_PIXELFORMAT_ARGB8888
                                     ? picture
                                     : SDL_ConvertSurfaceFormat(picture, SDL_PIXELFORMAT_ARGB8888, 0);
@@ -374,6 +378,7 @@ static int lay_out(int font, float x, float y, Colour colour, const char *text, 
 /* ---- The builder's drawing ---- */
 
 static void make_glow(void);
+static void forget_decoded(void);
 
 bool ui_open(int width, int height, const char *fonts_folder, char *error, size_t capacity)
 {
@@ -436,6 +441,7 @@ void ui_close(void)
         font_files[i] = NULL;
     }
     forget_layouts();
+    forget_decoded();
     TTF_Quit();
 }
 
@@ -839,4 +845,208 @@ int ui_prompt(int x, int y, int glyph, const char *label)
     int size = 30;
     ui_glyph(x + size / 2, y + height / 2, size, glyph);
     return size + 10 + ui_text(FONT_BODY, x + size + 10, y, COLOUR_INK_DIM, label);
+}
+
+/* ---- Pictures ---- */
+
+/* SOURCE's colour at X, Y (pixel centres at .5), between its four nearest pixels, with each colour weighted by its
+   alpha (premultiplied), so the clear pixels around a logo do not darken its edge. */
+static void sample(const SDL_Surface *source, float x, float y, float out[4])
+{
+    float fx = x - 0.5f, fy = y - 0.5f;
+    int x0 = (int)floorf(fx), y0 = (int)floorf(fy);
+    float tx = fx - (float)x0, ty = fy - (float)y0;
+    for (int c = 0; c < 4; c++) {
+        out[c] = 0;
+    }
+    for (int j = 0; j < 2; j++) {
+        for (int i = 0; i < 2; i++) {
+            int px = x0 + i < 0 ? 0 : x0 + i >= source->w ? source->w - 1 : x0 + i;
+            int py = y0 + j < 0 ? 0 : y0 + j >= source->h ? source->h - 1 : y0 + j;
+            Uint32 argb = ((const Uint32 *)((const Uint8 *)source->pixels + (size_t)py * (size_t)source->pitch))[px];
+            float weight = (i ? tx : 1 - tx) * (j ? ty : 1 - ty);
+            float a = (float)(argb >> 24) / 255.0f;
+            out[0] += weight * a * (float)(argb >> 16 & 0xFF);
+            out[1] += weight * a * (float)(argb >> 8 & 0xFF);
+            out[2] += weight * a * (float)(argb & 0xFF);
+            out[3] += weight * a;
+        }
+    }
+}
+
+/* The file last decoded, kept for the next picture from it: a logo is put in the atlas at more than one size, and
+   decoding a PNG is most of the time it takes on the PPU. */
+static char decoded_path[600];
+static SDL_Surface *decoded;
+
+static void forget_decoded(void)
+{
+    SDL_FreeSurface(decoded);
+    decoded = NULL;
+    decoded_path[0] = 0;
+}
+
+bool ui_picture_load(Picture *picture, const char *path, int w, int h, bool grey)
+{
+    memset(picture, 0, sizeof *picture);
+    if (decoded == NULL || strcmp(decoded_path, path) != 0) {
+        forget_decoded();
+        SDL_Surface *loaded = IMG_Load(path);
+        decoded = loaded != NULL ? SDL_ConvertSurfaceFormat(loaded, SDL_PIXELFORMAT_ARGB8888, 0) : NULL;
+        SDL_FreeSurface(loaded);
+        if (decoded == NULL) {
+            fprintf(stderr, "picture %s: %s\n", path, IMG_GetError());
+            return false;
+        }
+        snprintf(decoded_path, sizeof decoded_path, "%s", path);
+    }
+    const SDL_Surface *source = decoded;
+    /* as large as fits, in screen pixels, then in the display's */
+    double fit = (double)w / source->w < (double)h / source->h ? (double)w / source->w : (double)h / source->h;
+    picture->w = (int)round(source->w * fit);
+    picture->h = (int)round(source->h * fit);
+    int dw = (int)roundf((float)picture->w * scale), dh = (int)roundf((float)picture->h * scale);
+    /* its place: the current row, or a new row above it */
+    if (picture_x + dw > ATLAS_W) {
+        picture_row_bottom = pictures_top - 1;
+        picture_x = 0;
+    }
+    int top = picture_row_bottom - dh;
+    SDL_Surface *resized = SDL_CreateRGBSurfaceWithFormat(0, dw, dh, 32, SDL_PIXELFORMAT_ARGB8888);
+    if (dw <= 0 || dh <= 0 || dw > ATLAS_W || top <= shelf_y + shelf_h || resized == NULL) {
+        fprintf(stderr, "picture %s: no room for it in the atlas\n", path);
+        SDL_FreeSurface(resized);
+        return false;
+    }
+    /* each display pixel the average of bilinear samples across the source pixels it covers, one sample a source
+       pixel: smooth when the picture is made smaller (720p), plain bilinear when it is made larger (1080p). More
+       would cost the PPU seconds at start for nothing to see. */
+    float step_x = (float)source->w / (float)dw, step_y = (float)source->h / (float)dh;
+    int across = (int)ceilf(step_x), down = (int)ceilf(step_y);
+    across = across < 1 ? 1 : across > 4 ? 4 : across;
+    down = down < 1 ? 1 : down > 4 ? 4 : down;
+    float share = 1.0f / (float)(across * down);
+    for (int y = 0; y < dh; y++) {
+        Uint32 *row = (Uint32 *)((Uint8 *)resized->pixels + (size_t)y * (size_t)resized->pitch);
+        for (int x = 0; x < dw; x++) {
+            float sum[4] = {0, 0, 0, 0};
+            for (int j = 0; j < down; j++) {
+                for (int i = 0; i < across; i++) {
+                    float one[4];
+                    sample(source, ((float)x + (i + 0.5f) / across) * step_x, ((float)y + (j + 0.5f) / down) * step_y,
+                           one);
+                    for (int c = 0; c < 4; c++) {
+                        sum[c] += one[c] * share;
+                    }
+                }
+            }
+            float r = 0, g = 0, b = 0;
+            if (sum[3] > 0) {
+                r = sum[0] / sum[3];
+                g = sum[1] / sum[3];
+                b = sum[2] / sum[3];
+            }
+            if (grey) {
+                float light = 0.299f * r + 0.587f * g + 0.114f * b;
+                r = g = b = light;
+            }
+            row[x] = (Uint32)(sum[3] * 255 + 0.5f) << 24 | (Uint32)(r + 0.5f) << 16 | (Uint32)(g + 0.5f) << 8 |
+                     (Uint32)(b + 0.5f);
+        }
+    }
+    draw_atlas_put(picture_x, top, resized);
+    picture->u0 = (float)picture_x / ATLAS_W;
+    picture->v0 = (float)top / ATLAS_H;
+    picture->u1 = (float)(picture_x + dw) / ATLAS_W;
+    picture->v1 = (float)(top + dh) / ATLAS_H;
+    picture->loaded = true;
+    picture_x += dw + 1;
+    pictures_top = top < pictures_top ? top : pictures_top;
+    SDL_FreeSurface(resized);
+    return true;
+}
+
+void ui_picture(const Picture *picture, int x, int y, Colour tint)
+{
+    if (picture == NULL || !picture->loaded) {
+        return;
+    }
+    /* on whole display pixels at its own size, so each texel lands on one pixel */
+    float x0 = at(x), y0 = at(y);
+    float x1 = x0 + roundf((float)picture->w * scale), y1 = y0 + roundf((float)picture->h * scale);
+    triangle(true, (DrawVertex){x0, y0, picture->u0, picture->v0, tint},
+             (DrawVertex){x1, y0, picture->u1, picture->v0, tint}, (DrawVertex){x1, y1, picture->u1, picture->v1, tint});
+    triangle(true, (DrawVertex){x0, y0, picture->u0, picture->v0, tint},
+             (DrawVertex){x1, y1, picture->u1, picture->v1, tint}, (DrawVertex){x0, y1, picture->u0, picture->v1, tint});
+}
+
+/* ---- Discs ---- */
+
+/* A band between radii INNER and OUTER around a centre in display pixels, shaded from INSIDE to OUTSIDE. */
+static void band(float cx, float cy, float inner, float outer, Colour inside, Colour outside)
+{
+    for (int i = 0; i < ROUND; i++) {
+        float a0 = 6.2831853f * i / ROUND, a1 = 6.2831853f * (i + 1) / ROUND;
+        float c0 = cosf(a0), s0 = sinf(a0), c1 = cosf(a1), s1 = sinf(a1);
+        quad(cx + inner * c0, cy + inner * s0, cx + outer * c0, cy + outer * s0, cx + outer * c1, cy + outer * s1,
+             cx + inner * c1, cy + inner * s1, inside, outside, outside, inside);
+    }
+}
+
+/* Light caught across a disc: a wedge from INNER to OUTER, brightest along its middle, between angles A0 and A1. */
+static void sheen(float cx, float cy, float inner, float outer, float a0, float a1, Uint8 alpha)
+{
+    const int parts = 12;
+    for (int i = 0; i < parts; i++) {
+        float t0 = (float)i / parts, t1 = (float)(i + 1) / parts;
+        float b0 = a0 + (a1 - a0) * t0, b1 = a0 + (a1 - a0) * t1;
+        /* brightest at the middle of the wedge, nothing at its sides */
+        Colour l0 = {255, 255, 255, (Uint8)(alpha * (1 - fabsf(t0 * 2 - 1)))};
+        Colour l1 = {255, 255, 255, (Uint8)(alpha * (1 - fabsf(t1 * 2 - 1)))};
+        quad(cx + inner * cosf(b0), cy + inner * sinf(b0), cx + outer * cosf(b0), cy + outer * sinf(b0),
+             cx + outer * cosf(b1), cy + outer * sinf(b1), cx + inner * cosf(b1), cy + inner * sinf(b1), l0, l0, l1,
+             l1);
+    }
+}
+
+static Colour fade(Colour colour, float alpha)
+{
+    colour.a = (Uint8)((float)colour.a * (alpha < 0 ? 0 : alpha > 1 ? 1 : alpha) + 0.5f);
+    return colour;
+}
+
+void ui_disc(int x, int y, int radius, DiscKind kind, const Picture *label, float alpha)
+{
+    float cx = at(x), cy = at(y), r = (float)radius * scale;
+    bool ps2 = kind == DISC_PS2;
+    /* the label side: a PS2 disc's black print, a PS3 disc's silver, darker towards the rim */
+    Colour middle = ps2 ? (Colour){34, 38, 48, 255} : (Colour){214, 219, 228, 255};
+    Colour rim = ps2 ? (Colour){14, 16, 22, 255} : (Colour){158, 166, 180, 255};
+    Colour edge = ps2 ? (Colour){72, 104, 196, 255} : (Colour){236, 240, 246, 255};
+    band(cx, cy, 0.30f * r, 0.97f * r, fade(middle, alpha), fade(rim, alpha));
+    /* the rim: on a PS2 disc, the blue of its data side showing at the edge */
+    band(cx, cy, 0.97f * r, r, fade(edge, alpha), fade(edge, alpha * 0.8f));
+    sheen(cx, cy, 0.32f * r, 0.96f * r, -2.6f, -1.9f, (Uint8)(alpha * (ps2 ? 34 : 70)));
+    sheen(cx, cy, 0.32f * r, 0.96f * r, 0.55f, 1.25f, (Uint8)(alpha * (ps2 ? 26 : 50)));
+    /* the hub: clear plastic, a stacking ring, and the hole */
+    band(cx, cy, 0.13f * r, 0.30f * r, fade((Colour){170, 182, 200, 120}, alpha), fade((Colour){120, 132, 150, 150}, alpha));
+    band(cx, cy, 0.215f * r, 0.235f * r, fade((Colour){220, 228, 240, 140}, alpha), fade((Colour){220, 228, 240, 140}, alpha));
+    disc(cx, cy, 0.13f * r, fade(COLOUR_SPACE, alpha));
+    if (label != NULL && label->loaded) {
+        /* above the hole, centred */
+        int lx = x - label->w / 2, ly = y - (int)(0.32f * radius) - label->h;
+        ui_picture(label, lx, ly, fade((Colour){255, 255, 255, 255}, alpha));
+    }
+}
+
+int ui_tag(int x, int y, Colour colour, const char *text)
+{
+    int w = ui_text_width(FONT_LABEL, text) + 20;
+    Colour glass = colour;
+    glass.a = 34;
+    Colour line = colour;
+    line.a = 110;
+    ui_panel(x, y, w, 26, 6, glass, line);
+    ui_text(FONT_LABEL, x + 10, y + 3, colour, text);
+    return w;
 }

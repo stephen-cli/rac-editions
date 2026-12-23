@@ -1,6 +1,6 @@
 /*
  * The PS3: the controller through PSL1GHT's io/pad (any connected pad), the system's callbacks for the PS button's
- * Quit Game, and the folders: discs in /dev_hdd0/PS2ISO, the payload and fonts beside EBOOT.BIN in the app's
+ * Quit Game, and the folders: discs in /dev_hdd0/PS2ISO, the payload, fonts and art beside EBOOT.BIN in the app's
  * USRDIR, and the app's data in USRDIR/data.
  */
 #include "platform.h"
@@ -52,6 +52,7 @@ bool platform_open(int argc, char **argv, Places *places)
     snprintf(places->payload, sizeof places->payload, "%s/payload", usrdir);
     snprintf(places->data, sizeof places->data, "%s/data", usrdir);
     snprintf(places->fonts, sizeof places->fonts, "%s/fonts", usrdir);
+    snprintf(places->art, sizeof places->art, "%s/art", usrdir);
     snprintf(places->certificates, sizeof places->certificates, "%s/cacert.pem", usrdir);
     snprintf(places->packages, sizeof places->packages, "/dev_hdd0/packages");
 
@@ -118,6 +119,7 @@ unsigned platform_pad(void)
         now |= data.BTN_RIGHT ? PAD_RIGHT : 0;
         now |= data.BTN_TRIANGLE ? PAD_TRIANGLE : 0;
         now |= data.BTN_START ? PAD_START : 0;
+        now |= data.BTN_SQUARE ? PAD_SQUARE : 0;
         bool cross = data.BTN_CROSS, circle = data.BTN_CIRCLE;
         now |= (accept_is_cross ? cross : circle) ? PAD_ACCEPT : 0;
         now |= (accept_is_cross ? circle : cross) ? PAD_BACK : 0;

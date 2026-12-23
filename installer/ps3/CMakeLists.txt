@@ -33,8 +33,8 @@ target_link_libraries(ps3-preview PRIVATE rac_core SDL2::SDL2 SDL2::SDL2main SDL
 target_compile_definitions(ps3-preview PRIVATE RAC_PREVIEW)
 strict_warnings(ps3-preview)
 
-# data/ICON0.PNG, the XMB icon, drawn: ps3-icon data/fonts data/ICON0.PNG
+# data/ICON0.PNG, the XMB icon, drawn: ps3-icon data/ICON0.PNG
 add_executable(ps3-icon tools/icon.c)
-target_link_libraries(ps3-icon PRIVATE SDL2::SDL2 SDL2::SDL2main SDL2_ttf::SDL2_ttf SDL2_image::SDL2_image)
+target_link_libraries(ps3-icon PRIVATE SDL2::SDL2 SDL2::SDL2main SDL2_image::SDL2_image)
 target_compile_definitions(ps3-icon PRIVATE _USE_MATH_DEFINES)
 strict_warnings(ps3-icon)

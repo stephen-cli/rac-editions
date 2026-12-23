@@ -64,4 +64,25 @@ void ui_glyph(int x, int y, int size, int glyph);
 /* A prompt, the symbol and its LABEL, from X, Y (the label's top); returns its width. */
 int ui_prompt(int x, int y, int glyph, const char *label);
 
+/* A picture from a PNG file, put in the atlas once at the size it is drawn: as large as fits W by H screen pixels,
+   its shape kept, resampled to the display's pixels. GREY makes it grey, for something that cannot be chosen. */
+typedef struct {
+    bool loaded;
+    int w, h;                   /* screen pixels */
+    float u0, v0, u1, v1;       /* where in the atlas */
+} Picture;
+bool ui_picture_load(Picture *picture, const char *path, int w, int h, bool grey);
+
+/* PICTURE with its top left at X, Y, tinted by TINT (white: as it is). */
+void ui_picture(const Picture *picture, int x, int y, Colour tint);
+
+/* A game disc, its label side, RADIUS screen pixels around X, Y: a PS2 disc is black, a PS3 disc silver. LABEL,
+   when given, is drawn on it above the hole; ALPHA fades the whole disc, for one that is missing or cannot be
+   chosen. */
+typedef enum { DISC_PS2, DISC_PS3 } DiscKind;
+void ui_disc(int x, int y, int radius, DiscKind kind, const Picture *label, float alpha);
+
+/* A small tag: TEXT in capitals on a rounded panel of COLOUR's glass, from X, Y; returns its width. */
+int ui_tag(int x, int y, Colour colour, const char *text);
+
 #endif

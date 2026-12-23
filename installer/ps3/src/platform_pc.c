@@ -1,9 +1,9 @@
 /*
  * The preview on a computer: the same builder in a 1280x720 window, for working on the screens. The keyboard stands
- * in for the controller (arrows, Enter for Cross, Escape or Backspace for Circle, T for Triangle, S for Start), and
+ * in for the controller (arrows, Enter for Cross, Escape or Backspace for Circle, T for Triangle, Q for Square, S for Start), and
  * the folders come from the command line:
  *
- *   ps3-preview --discs DIR --payload DIR --data DIR --fonts DIR
+ *   ps3-preview --discs DIR --payload DIR --data DIR --fonts DIR --art DIR
  *
  * RAC_PS3_SCRIPT plays a test script (script.h) instead of waiting for keys, with screenshots as PNGs in
  * RAC_PS3_SHOTS.
@@ -33,9 +33,10 @@ bool platform_open(int argc, char **argv, Places *places)
                      : strcmp(argv[i], "--payload") == 0 ? places->payload
                      : strcmp(argv[i], "--data") == 0    ? places->data
                      : strcmp(argv[i], "--fonts") == 0   ? places->fonts
+                     : strcmp(argv[i], "--art") == 0     ? places->art
                                                          : NULL;
         if (into == NULL) {
-            fprintf(stderr, "usage: ps3-preview --discs DIR --payload DIR --data DIR --fonts DIR\n");
+            fprintf(stderr, "usage: ps3-preview --discs DIR --payload DIR --data DIR --fonts DIR --art DIR\n");
             return false;
         }
         snprintf(into, 512, "%s", argv[i + 1]);
@@ -45,7 +46,7 @@ bool platform_open(int argc, char **argv, Places *places)
         const char *shots = getenv("RAC_PS3_SHOTS");
         script_start(script, shots != NULL ? shots : ".", true);
     }
-    return places->discs[0] && places->payload[0] && places->data[0] && places->fonts[0];
+    return places->discs[0] && places->payload[0] && places->data[0] && places->fonts[0] && places->art[0];
 }
 
 _Noreturn void platform_exit(void)
@@ -71,6 +72,7 @@ unsigned platform_pad(void)
     held |= keys[SDL_SCANCODE_ESCAPE] || keys[SDL_SCANCODE_BACKSPACE] ? PAD_BACK : 0;
     held |= keys[SDL_SCANCODE_T] ? PAD_TRIANGLE : 0;
     held |= keys[SDL_SCANCODE_S] ? PAD_START : 0;
+    held |= keys[SDL_SCANCODE_Q] ? PAD_SQUARE : 0;
     return held;
 }
 

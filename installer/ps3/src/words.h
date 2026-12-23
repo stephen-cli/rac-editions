@@ -8,12 +8,18 @@
 
 #include <stddef.h>
 
+/* A feature the player may leave out, by the installer's switch for it. */
 typedef struct {
-    const char *switch_id;      /* the installer's switch, for a feature the player may leave out; else NULL */
+    const char *switch_id;
     const char *name;
-    const char *text;           /* one line for the review */
-    const char *detail;         /* the fuller line in Edition settings, for a switchable feature */
+    const char *detail;         /* the line under the settings while its row is chosen */
 } Feature;
+
+/* A game on the first screen: its disc key (the logo's file is KEY.png) and its name. */
+typedef struct {
+    const char *key;
+    const char *name;
+} Game;
 
 typedef struct {
     const char *id;
@@ -27,9 +33,9 @@ const char *error_words(const char *code);
 /* A region as players say it: "PAL (European)", "US". */
 const char *region_name(const char *region);
 
-/* The Executive Edition's features, in the review's order. */
-extern const Feature FEATURES[];
-extern const size_t FEATURE_COUNT;
+/* The games, in the first screen's order; the builder makes editions of those its payload has one for. */
+extern const Game GAMES[];
+extern const size_t GAME_COUNT;
 
 /* The feature for switch ID, or NULL. */
 const Feature *feature_for_switch(const char *id);
@@ -37,10 +43,10 @@ const Feature *feature_for_switch(const char *id);
 /* Challenge Mode's economy ID ("skill", "classic"), or NULL. */
 const Economy *economy_named(const char *id);
 
-/* What disc KEY is for: "Required. The edition is built from this." */
+/* What disc KEY is for: "Required" */
 const char *disc_purpose(const char *key);
 
-/* The note at the top of Edition settings. */
+/* The note under Edition settings' title. */
 extern const char *const DESIGNED_NOTE;
 
 #endif

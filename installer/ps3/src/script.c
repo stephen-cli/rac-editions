@@ -57,7 +57,7 @@ static unsigned button_named(const char *name)
         unsigned button;
     } names[] = {{"up", PAD_UP},         {"down", PAD_DOWN},     {"left", PAD_LEFT},
                  {"right", PAD_RIGHT},   {"accept", PAD_ACCEPT}, {"back", PAD_BACK},
-                 {"triangle", PAD_TRIANGLE}, {"start", PAD_START}};
+                 {"triangle", PAD_TRIANGLE}, {"square", PAD_SQUARE}, {"start", PAD_START}};
     for (size_t i = 0; i < sizeof names / sizeof names[0]; i++) {
         if (strcmp(names[i].name, name) == 0) {
             return names[i].button;

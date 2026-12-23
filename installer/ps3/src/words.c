@@ -41,29 +41,24 @@ const char *region_name(const char *region)
     return region;
 }
 
-const Feature FEATURES[] = {
-    {"charge_boots", "Charge Boots",
-     "Going Commando's dash on a double tap of R1, unlocked by a cheat in Challenge Mode.",
-     "Going Commando's dash on a double tap of R1, unlocked by a move-combo cheat in Challenge Mode."},
-    {"strafing", "Strafing", "L2 and R2 strafe, with Going Commando's flips and backpedal.",
-     "L2 and R2 strafe, with Going Commando's flips and backpedal. Players can still turn it off on the in-game "
-     "Controls page."},
-    {"quick_select_pages", "Quick Select pages", "Three rings, switched with R1 and L1.",
-     "Three Quick Select rings, switched with R1 and L1. Off keeps retail's single ring."},
-    {NULL, "Quick Select pause", "The action pauses while the ring is held open.", NULL},
-    {NULL, "16:9 widescreen", "Levels, menus, cutscenes and the title screen.", NULL},
-    {NULL, "Free movement after the wrench throw", "Run or jump out of the Comet-Strike.", NULL},
-    {NULL, "Metal Detector", "10x bolts in Challenge Mode.", NULL},
-    {NULL, "Randomizer", "In Goodies on the title screen, unlocked by beating Drek.", NULL},
-    {NULL, "Movie volume", "Its own row on the Sound page.", NULL},
-    {NULL, "Fixes", "Oltanis's lightning and Kalebo III's Gadgetron sign.", NULL},
+const Game GAMES[] = {
+    {"rac1", "Ratchet & Clank"},
+    {"rac2", "Ratchet & Clank: Going Commando"},
+    {"rac3", "Ratchet & Clank: Up Your Arsenal"},
 };
-const size_t FEATURE_COUNT = sizeof FEATURES / sizeof FEATURES[0];
+const size_t GAME_COUNT = sizeof GAMES / sizeof GAMES[0];
 
 const Feature *feature_for_switch(const char *id)
 {
-    for (size_t i = 0; id != NULL && i < FEATURE_COUNT; i++) {
-        if (FEATURES[i].switch_id != NULL && strcmp(FEATURES[i].switch_id, id) == 0) {
+    static const Feature FEATURES[] = {
+        {"charge_boots", "Charge Boots", "Going Commando's equippable gadget, unlocked by a cheat in Challenge Mode."},
+        {"strafing", "Strafing",
+         "Ratchet moves facing the camera while strafing, for easier aim with ranged weapons. Off by default: turn it "
+         "on in the game's settings."},
+        {"quick_select_pages", "Quick Select pages", "Three Quick Select rings. Off keeps retail's single ring."},
+    };
+    for (size_t i = 0; id != NULL && i < sizeof FEATURES / sizeof FEATURES[0]; i++) {
+        if (strcmp(FEATURES[i].switch_id, id) == 0) {
             return &FEATURES[i];
         }
     }
@@ -73,8 +68,8 @@ const Feature *feature_for_switch(const char *id)
 const Economy *economy_named(const char *id)
 {
     static const Economy ECONOMIES[] = {
-        {"skill", "Skill", "Drops as in a first playthrough, plus a bolt multiplier for kills without taking a hit."},
-        {"classic", "Classic", "Retail's doubled drops in Challenge Mode."},
+        {"skill", "Skill", "A bolt multiplier that rises with enemies killed and resets when you're hit."},
+        {"classic", "Classic", "All bolt drops are doubled."},
     };
     for (size_t i = 0; id != NULL && i < sizeof ECONOMIES / sizeof ECONOMIES[0]; i++) {
         if (strcmp(ECONOMIES[i].id, id) == 0) {
@@ -87,13 +82,12 @@ const Economy *economy_named(const char *id)
 const char *disc_purpose(const char *key)
 {
     if (key != NULL && strcmp(key, "rac1") == 0) {
-        return "Required. The edition is built from this.";
+        return "Required";
     }
     if (key != NULL && strcmp(key, "rac2") == 0) {
-        return "Optional. Adds the Charge Boots and strafing.";
+        return "Optional: adds the Charge Boots and strafing";
     }
     return "";
 }
 
-const char *const DESIGNED_NOTE = "The Executive Edition is designed to be played with everything here as it comes. "
-                                  "Change these only if you want a different game.";
+const char *const DESIGNED_NOTE = "Designed to be played as it comes. Change these only for a different game.";

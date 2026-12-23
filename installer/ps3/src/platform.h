@@ -21,6 +21,7 @@ enum {
     PAD_BACK = 1 << 5,
     PAD_TRIANGLE = 1 << 6,
     PAD_START = 1 << 7,
+    PAD_SQUARE = 1 << 8,
 };
 
 typedef struct {
@@ -28,6 +29,7 @@ typedef struct {
     char payload[512];          /* the edition's payload, beside the app */
     char data[512];             /* the app's own data: the discs' hashes */
     char fonts[512];
+    char art[512];              /* the games' logos and discs, PNGs by disc key: rac1-logo.png, rac1-disc.png */
     char certificates[512];     /* the root certificates for HTTPS (net.h), a PEM file */
     char packages[512];         /* where a downloaded update is saved: /dev_hdd0/packages */
 } Places;

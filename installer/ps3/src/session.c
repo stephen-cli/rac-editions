@@ -77,8 +77,6 @@ static void take_edition(Session *session, const Json *editions)
     session->have_edition = true;
     snprintf(session->output, sizeof session->output, "%s/%s %s.iso", session->places.discs, session->game,
              session->edition_name);
-    FileInfo info;
-    session->output_exists = file_info(session->output, &info);
     session_rescan(session);
 }
 
@@ -165,17 +163,8 @@ static void take_plan(Session *session, const Json *event, bool failed)
     session->plan_id[0] = 0;
     session->planned = true;
     session->plan_problem[0] = 0;
-    session->left_out_count = 0;
     if (failed) {
         copy(session->plan_problem, sizeof session->plan_problem, error_words(json_get_string(event, "code")));
-        return;
-    }
-    const Json *value = json_get(event, "value");
-    session->bytes_needed = (uint64_t)json_get_integer(value, "bytes_needed", 0);
-    const Json *left_out = json_get(value, "left_out");
-    for (size_t i = 0; left_out != NULL && i < left_out->count && session->left_out_count < MAX_SWITCHES; i++) {
-        copy(session->left_out[session->left_out_count++], sizeof session->left_out[0],
-             json_get_string(&left_out->items[i], "id"));
     }
 }
 
@@ -288,7 +277,6 @@ static void take_build_answer(Session *session, const Json *event, bool failed)
     if (!failed) {
         session->build = BUILD_DONE;
         copy(session->sha256, sizeof session->sha256, json_get_string(json_get(event, "value"), "sha256"));
-        session->output_exists = true;
         copy_cover(session);
         return;
     }
@@ -580,13 +568,27 @@ bool session_switch_available(const Session *session, int i)
     return disc >= 0 && session->discs[disc].image >= 0;
 }
 
+bool session_disc_wanted(const Session *session, int d)
+{
+    const EditionDisc *disc = &session->discs[d];
+    if (disc->required) {
+        return true;
+    }
+    for (int i = 0; i < session->switch_count; i++) {
+        if (session->switches[i].on && strcmp(session->switches[i].needs, disc->key) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* The command fields a plan and a build share: the discs, the settings and the new image. */
 static void add_build_fields(const Session *session, Text *command)
 {
     text_add(command, ", \"discs\": {");
     bool first = true;
     for (int d = 0; d < session->disc_count; d++) {
-        if (session->discs[d].image < 0) {
+        if (session->discs[d].image < 0 || !session_disc_wanted(session, d)) {
             continue;
         }
         text_add(command, first ? "" : ", ");

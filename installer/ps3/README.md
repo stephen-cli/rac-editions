@@ -17,11 +17,25 @@ byte for byte, as the desktop builder's and `tools/install.py`'s.
   name beside it (`.JPG`, `.PNG`, `.jpg` or `.png`, looked for in that
   order). The builder copies the first disc's cover to the new image's
   name, keeping its extension, unless the new image has a cover already.
+- **The screens:** the game (each a card with its logo; only Ratchet &
+  Clank has an edition so far, the others show as coming later), the
+  edition (a PS2 or a PS3 card, each with its disc; the PS3's Executive
+  Edition and Retail are shown as coming soon), the discs, where Build
+  starts the build, the build, and Done. The discs screen shows only the
+  discs the settings want: with Charge Boots and Strafing both off, Going
+  Commando is neither shown nor given to the build.
 - **Edition settings:** Challenge Mode's economy and the features a player
-  may switch off, as in the desktop builder, on the review screen.
+  may switch off, as in the desktop builder, in a panel that Square opens
+  over the edition screen. The PS2 card says when they differ from the
+  edition's own.
+- **Before a build:** Build asks the core for the plan first, which checks
+  the drive's free space; only when it falls short does a warning say so,
+  and the build does not start. The new image's path and size are not
+  shown.
 - **Controls:** the controller only, no text entry. Cross or Circle confirms
-  as the console is set.
-- **Version:** the payload's, which the top bar shows and the XMB reads from
+  as the console is set; Square opens Edition settings.
+- **Version:** the payload's, which the top bar shows at its right, on its
+  own, and the XMB reads from
   `PARAM.SFO`'s `APP_VER`: a release's tag (`v0.3.0`), or between releases
   the commit. The XMB's form is two digits and two digits, so it shows the
   major and minor numbers (`00.03`) and leaves out the patch number; a
@@ -42,7 +56,7 @@ byte for byte, as the desktop builder's and `tools/install.py`'s.
 | `src/spu.c`, `src/wad_spu.c`, `src/sha_spu.c`, `spu/` | the core's level compression and SHA-256 on the SPUs |
 | `src/draw.h`, `src/draw_rsx.c`, `src/draw_sdl.c` | drawing: the RSX on the PS3, SDL's renderer in the preview |
 | `tests/smoke.c` | the core on the PS3, headless: identify, plan and build through the in-process server, to the TTY |
-| `data/` | the fonts (Chakra Petch, Barlow; SIL OFL), the XMB icon (`tools/icon.c` draws it), and `cacert.pem`, Mozilla's root certificates as curl publishes them (MPL 2.0) |
+| `data/` | the fonts (Chakra Petch, Barlow; SIL OFL), the games' art (`art/`, by disc key: `rac1-logo.png`, and the PS2 disc's label side, `rac1-disc.png`), the XMB icon (`tools/icon.c` draws it: the nut on its plate, centred on a clear background, without text: the XMB writes the name beside it), and `cacert.pem`, Mozilla's root certificates as curl publishes them (MPL 2.0) |
 | `tools/embed.py` | an SPU program's ELF as a C array, linked into the app |
 | `Containerfile`, `Makefile` | the toolchain and the PS3 build |
 | `CMakeLists.txt` | the preview and the icon tool, on a computer with SDL2 |
@@ -59,7 +73,7 @@ podman run --rm -v "$PWD:/src" -v "<payload>:/payload:ro" -w /src/installer/ps3 
 ```
 
 `build/app/` is then the game folder (`PARAM.SFO`, `ICON0.PNG`,
-`USRDIR/EBOOT.BIN`, `USRDIR/payload`, `USRDIR/fonts`,
+`USRDIR/EBOOT.BIN`, `USRDIR/payload`, `USRDIR/fonts`, `USRDIR/art`,
 `USRDIR/cacert.pem`); copied to
 `dev_hdd0/game/RACE00001`, the PS3 or RPCS3 runs it. `make smoke` makes the
 headless test the same way, as `RACT00001`.
@@ -151,8 +165,16 @@ size set by `RAC_PS3_DISPLAY`, e.g. `1920x1080`). Everything is blended
 triangles in display pixels: panels are polygons, circles fans, the warp's
 streaks fade along their length. Text comes from one atlas of glyphs,
 rendered by SDL_ttf at the size they are seen (the printable ASCII at
-start, others when first drawn) and tinted by each vertex's colour. A
-frame takes about 17 ms in RPCS3 at 1080p.
+start, others when first drawn) and tinted by each vertex's colour. The
+games' logos share the atlas, filling it from the bottom: each is read with
+SDL2_image and resampled at start to the size it is drawn at the display's
+resolution (in grey too, for a game not yet made), so it lands on whole
+pixels like the glyphs. That adds about half a second to the start in
+RPCS3. A PS2 disc is its picture, the label side as printed
+(`rac1-disc.png`); the PS3 disc, which has no picture, is drawn: silver,
+a sheen and the hub, with the game's logo on the label (a PS2 disc
+without a picture is drawn the same way, in black). A frame takes about 17 ms
+in RPCS3 at 1080p.
 
 PSL1GHT's SDL renderer is not used: it copies textures with the RSX's
 blitter, without alpha blending or colour modulation, and its blended
@@ -176,10 +198,10 @@ script's screenshots need "Write Color Buffers" on for the app
 3. **The core on lv2 (done).** Threads and files as above; `tests/smoke.c`
    in RPCS3 identifies both discs, plans, and builds the image with
    SHA-256 `b932f7d2…`, the same as on Windows.
-4. **The app (done).** The screens of the desktop builder's wizard, drawn
-   in its look (the dark theme's colours, Chakra Petch and Barlow):
-   Edition, Discs, Review and build (with the edition settings), the
-   build, and Done with how to start the new image. In RPCS3, driven by a test script,
+4. **The app (done).** The screens, drawn in the desktop builder's look
+   (the dark theme's colours, Chakra Petch and Barlow): Game, Edition
+   (with Edition settings on Square), Discs, the build, and Done with how
+   to start the new image. In RPCS3, driven by a test script,
    it finds both discs in `PS2ISO`, builds the image (`b932f7d2…`, checked
    again from Windows), and cancels a build, deleting the unfinished image.
 5. **Packaging (done).** `make pkg` makes `build/EditionsBuilder.pkg`

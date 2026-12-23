@@ -82,15 +82,11 @@ typedef struct {
     char identify_id[16];
     bool stopping;              /* the builder is closing: no new disc check starts, a running one is cancelled */
 
-    /* the plan, for the current discs and settings */
+    /* the plan, for the current discs and settings: whether the build can start (the drive's space) */
     char output[700];
-    bool output_exists;
     char plan_id[16];
     bool planned;
-    uint64_t bytes_needed;
     char plan_problem[300];
-    char left_out[MAX_SWITCHES][32];
-    int left_out_count;
 
     /* the build */
     BuildState build;
@@ -142,5 +138,9 @@ void session_disc_label(const Session *session, int disc, char *label, size_t ca
 
 /* Whether switch I can be on: the disc it needs, if any, is there. */
 bool session_switch_available(const Session *session, int i);
+
+/* Whether the edition, with the settings as they are, wants disc D: it is required, or a switch that is on needs
+   it. An optional disc whose features are all switched off is neither shown nor given to the build. */
+bool session_disc_wanted(const Session *session, int d);
 
 #endif

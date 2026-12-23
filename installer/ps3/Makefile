@@ -96,24 +96,27 @@ $(BUILD)/src/sha_spu.o: spu/sha_spu_job.h
 $(BUILD)/smoke.elf: $(BUILD)/tests/smoke.o $(BUILD)/src/lv2_printf.o $(SPU_OBJECTS) $(BUILD)/libcore.a
 	$(CC) $(LDFLAGS) $(WRAP_SPU) $^ $(LIBS) -o $@
 
-# The builder: src/ but the preview's platform, on PSL1GHT's SDL2 and SDL2_ttf, and libcurl over mbedTLS for the
-# update check.
+# The builder: src/ but the preview's platform, on PSL1GHT's SDL2, SDL2_ttf and SDL2_image (the games' art, PNGs),
+# and libcurl over mbedTLS for the update check.
 APP_SOURCES := $(filter-out src/platform_pc.c src/draw_sdl.c src/net_pc.c,$(wildcard src/*.c))
 APP_OBJECTS := $(patsubst %.c,$(BUILD)/%.o,$(APP_SOURCES))
 $(APP_OBJECTS): CFLAGS += -isystem $(PS3DEV)/portlibs/ppu/include -isystem $(PS3DEV)/portlibs/ppu/include/SDL2
-APP_LIBS := -lSDL2_ttf -lfreetype -lcurl -lmbedtls -lmbedx509 -lmbedcrypto -lz -lSDL2 -ltiny3d -lgcm_sys -lrsx -lio \
+APP_LIBS := -lSDL2_ttf -lfreetype -lSDL2_image -lpng -ljpeg -lcurl -lmbedtls -lmbedx509 -lmbedcrypto -lz -lSDL2 -ltiny3d -lgcm_sys -lrsx -lio \
 	-laudio -lnet $(LIBS)
 
 $(BUILD)/app.elf: $(APP_OBJECTS) $(SPU_ELVES) $(BUILD)/libcore.a
 	$(CC) $(LDFLAGS) $(WRAP_SPU) $^ $(APP_LIBS) -o $@
 
 .PHONY: app pkg smoke clean
-# build/app/: the builder's game folder, with its fonts and root certificates; APPID is the PS3's id for it
+# build/app/: the builder's game folder, with its fonts, the games' art and root certificates; APPID is the PS3's id
+# for it
 APPID ?= RACE00001
 app: $(BUILD)/app.elf
 	$(call game_folder,$(BUILD)/app,$<,$(APPID),Editions Builder,data/ICON0.PNG,data/sfo.xml)
 	mkdir -p $(BUILD)/app/USRDIR/fonts
 	cp data/fonts/*.ttf data/fonts/OFL-*.txt $(BUILD)/app/USRDIR/fonts/
+	mkdir -p $(BUILD)/app/USRDIR/art
+	cp data/art/*.png $(BUILD)/app/USRDIR/art/
 	cp data/cacert.pem $(BUILD)/app/USRDIR/
 
 # build/EditionsBuilder.pkg: the game folder as a package for the PS3's Package Manager, its EBOOT signed as NPDRM
