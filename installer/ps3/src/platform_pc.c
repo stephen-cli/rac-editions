@@ -48,8 +48,9 @@ bool platform_open(int argc, char **argv, Places *places)
     return places->discs[0] && places->payload[0] && places->data[0] && places->fonts[0];
 }
 
-void platform_close(void)
+_Noreturn void platform_exit(void)
 {
+    exit(0);
 }
 
 unsigned platform_pad(void)

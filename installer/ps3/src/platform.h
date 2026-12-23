@@ -34,7 +34,11 @@ typedef struct {
 
 /* Starts the controller and the system's callbacks and fills PLACES; false when the app cannot run. */
 bool platform_open(int argc, char **argv, Places *places);
-void platform_close(void);
+
+/* Stops the controller and the system's callbacks and ends the app, once everything else is closed. On the PS3 the
+   process ends at once (sys_process_exit), not through the C library's exit: its clean-up after main (the
+   libraries' destructors, the streams closed) at times never finished, which left the console on a black screen. */
+_Noreturn void platform_exit(void);
 
 /* Called once a frame: the buttons held now (PAD_*), after the system's callbacks have run. */
 unsigned platform_pad(void);

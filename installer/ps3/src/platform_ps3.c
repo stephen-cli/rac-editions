@@ -83,11 +83,13 @@ bool platform_open(int argc, char **argv, Places *places)
     return ioPadInit(7) == 0;
 }
 
-void platform_close(void)
+_Noreturn void platform_exit(void)
 {
     ioPadEnd();
     sysUtilUnregisterCallback(SYSUTIL_EVENT_SLOT3);
+    printf("closing: the process ends\n");
     lv2_log_flush();
+    sysProcessExit(0);
 }
 
 unsigned platform_pad(void)

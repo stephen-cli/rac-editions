@@ -498,6 +498,18 @@ static void update_screen(Screens *screens, Session *session, unsigned pressed)
     }
 }
 
+void screens_closing(Screens *screens, const Session *session)
+{
+    screens->frame++;
+    ui_background(0.0);
+    header(session, 0);
+    title("Closing", COLOUR_INK);
+    const char *what = session->build == BUILD_RUNNING ? "Stopping the build and deleting the unfinished image."
+                       : session->checking >= 0      ? "Stopping the disc check. It runs again next time."
+                                                     : "Closing the builder.";
+    ui_wrap(FONT_BODY, MARGIN, 184, CONTENT_W, COLOUR_INK_DIM, what);
+}
+
 static void problem_screen(Screens *screens, Session *session, unsigned pressed)
 {
     header(session, 0);

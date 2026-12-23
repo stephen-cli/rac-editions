@@ -349,7 +349,7 @@ static void scan_free(struct Scan *scan);
 /* Sends the next waiting image to be identified, one at a time: the discs share one drive. */
 static void check_next(Session *session)
 {
-    if (session->checking >= 0 || !session->have_edition || session->build == BUILD_RUNNING) {
+    if (session->checking >= 0 || !session->have_edition || session->build == BUILD_RUNNING || session->stopping) {
         return;
     }
     for (int i = 0; i < session->image_count; i++) {
@@ -432,6 +432,7 @@ typedef struct Scan {
     bool *candidate;
     int done;                   /* how many are read, under LOCK */
     int taken;                  /* how many of those the images have */
+    bool stop;                  /* the builder is closing: read no more, under LOCK */
     Thread *thread;
 } Scan;
 
@@ -439,6 +440,12 @@ static void scan_images(void *argument)
 {
     Scan *scan = argument;
     for (int i = 0; i < scan->count; i++) {
+        lock_take(scan->lock);
+        bool stop = scan->stop;
+        lock_release(scan->lock);
+        if (stop) {
+            break;
+        }
         DiscKind kind;
         bool candidate = disc_kind(scan->paths[i], &kind) && kind.is_ps2_disc &&
                          client_knows_boot_file(scan->client, kind.boot_file);
@@ -648,6 +655,31 @@ void session_cancel(Session *session)
     snprintf(command, sizeof command, "{\"id\": \"cancel\", \"cmd\": \"cancel\", \"of\": \"%s\"}", session->build_id);
     client_send(session->client, command);
     session->cancel_sent = true;
+}
+
+void session_stop(Session *session)
+{
+    if (session->stopping) {
+        return;
+    }
+    session->stopping = true;
+    session_cancel(session);
+    if (session->checking >= 0) {
+        char command[96];
+        snprintf(command, sizeof command, "{\"id\": \"stop\", \"cmd\": \"cancel\", \"of\": \"%s\"}",
+                 session->identify_id);
+        client_send(session->client, command);
+    }
+    if (session->scan != NULL) {
+        lock_take(session->scan->lock);
+        session->scan->stop = true;
+        lock_release(session->scan->lock);
+    }
+}
+
+bool session_busy(const Session *session)
+{
+    return session->build == BUILD_RUNNING || session->checking >= 0;
 }
 
 double session_build_fraction(const Session *session)

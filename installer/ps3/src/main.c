@@ -95,20 +95,28 @@ int main(int argc, char **argv)
         script_save_shot(shot);
     }
 
-    /* leaving mid-build: the core cancels it, which deletes the unfinished image, before the app ends */
-    if (client != NULL && session.build == BUILD_RUNNING) {
-        session_cancel(&session);
-        while (session.build == BUILD_RUNNING) {
+    /* Leaving: what runs in the background is stopped, and the screen says so from the first frame, with the
+       console's callbacks served, so the PS button still answers. A download ends and deletes its .part file; a
+       build is cancelled, and the core deletes its unfinished image; a disc check is cancelled within one read of
+       the image (its hash is stored only once complete); the scan stops after the image it is reading. */
+    printf("closing\n");
+    update_cancel();
+    if (client != NULL) {
+        session_stop(&session);
+        do {
+            platform_pad();
             session_update(&session);
-            thread_sleep(50);
-        }
+            screens_closing(&screens, &session);
+            ui_finish();
+            draw_end(false);
+        } while (session_busy(&session));
     }
     update_close();
+    printf("closing: the background work has ended\n");
     session_close(&session);
     client_close(client);
     ui_close();
     draw_close();
     SDL_Quit();
-    platform_close();
-    return 0;
+    platform_exit();
 }

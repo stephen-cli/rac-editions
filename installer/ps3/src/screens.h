@@ -25,6 +25,9 @@ void screens_open(Screens *screens);
 /* One frame: PRESSED holds the buttons pressed since the last frame (PAD_*). */
 void screens_frame(Screens *screens, Session *session, unsigned pressed);
 
+/* One frame while the builder closes: what it is waiting for (session_stop). */
+void screens_closing(Screens *screens, const Session *session);
+
 /* The state for the preview's scripts: "edition", "discs:checking", "discs:ready", "review:planned",
    "build:running", "build:done", "build:failed", "update:downloading", "update:downloaded", "update:failed",
    "update:stopped", "problem". */

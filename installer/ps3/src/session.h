@@ -80,6 +80,7 @@ typedef struct {
     struct Scan *scan;          /* the images' boot files being read, or NULL */
     int checking;               /* the image being identified, or -1 */
     char identify_id[16];
+    bool stopping;              /* the builder is closing: no new disc check starts, a running one is cancelled */
 
     /* the plan, for the current discs and settings */
     char output[700];
@@ -124,6 +125,14 @@ void session_plan(Session *session);
 
 void session_build(Session *session);
 void session_cancel(Session *session);
+
+/* The builder is closing: a running build is cancelled (the core deletes its unfinished image), a running disc
+   check is cancelled (a hash is kept only once it is complete, so the next start checks that disc again), no
+   other check starts, and the scan of the images' boot files stops after the image it is reading. */
+void session_stop(Session *session);
+
+/* Whether a build or a disc check the core is running has yet to end. */
+bool session_busy(const Session *session);
 
 /* The build's progress so far, 0 to 1, from its rows. */
 double session_build_fraction(const Session *session);
