@@ -92,6 +92,8 @@ MISSION_UPDATE_CALLS = 5                # EnterMenuMode, DrawMapScreen, MissionM
                                         # initialize_pause_menu
 MAP_VIEW = "func_00205E70"              # DrawMapView: the pause map's markers, each through GetIconFrame
 MAP_VIEW_ICON_CALLS = 5
+RACE_PROGRESS = "func_L05_00254DE8"     # update_hero_hoverboard_race_progress, Rilgar's and Kalebo III's: at the
+                                        # finish it tells the race's host of a win only while the prize's byte is 0
 HEALTH_DRAW_HI, HEALTH_DRAW_LO = 0xC, 0x20
 LUI_T0, ADDIU_T0_T0 = 0x3C080000, 0x25080000
 UPDATE_LOOP = "func_00213C78"
@@ -246,6 +248,9 @@ def sites(lv: Level) -> dict:
             out["item_banner"] += [a for a in lv.calls(lv.place[SHOW_BANNER], begin, begin + lv.sizes[name])
                                    if a not in out["item_banner"]]
     out["item_banner"].sort()
+    out["race_progress"] = lv.calls(lv.place[RACE_PROGRESS]) if RACE_PROGRESS in lv.place else []
+    if RACE_PROGRESS in lv.place and len(out["race_progress"]) != 1:
+        raise SystemExit(f"level {lv.level}: {len(out['race_progress'])} calls of the race's progress, not 1")
     out["mission_update"] = lv.calls(lv.place[MISSION_UPDATE])
     if len(out["mission_update"]) != MISSION_UPDATE_CALLS:
         raise SystemExit(f"level {lv.level}: {len(out['mission_update'])} calls of Mission_UpdateObjectives, "
@@ -323,7 +328,8 @@ def patches(level: int, at) -> list[tuple[int, int | None, int]]:
                        ("vendor_slogan", "ee_rz_vendor_slogan"), ("vendor_holo", "ee_rz_vendor_holo"),
                        ("vendor_holo_add", "ee_rz_vendor_holo_add"),
                        ("vendor_fade", "ee_rz_vendor_fade"), ("vendor_sound", "ee_rz_vendor_sound"),
-                       ("mission_update", "ee_rz_mission_update"), ("map_icon", "ee_rz_map_icon")):
+                       ("mission_update", "ee_rz_mission_update"), ("map_icon", "ee_rz_map_icon"),
+                       ("race_progress", "ee_rz_race_progress")):
         for addr in found[kind]:
             out.append((addr, lv.word(addr), jal(modseg_symbol(f"{stub}_{level:02d}"))))
     # HudHealthDraw's address, as Hud_RegisterHealthBank materialises it: the edition's drawer instead
@@ -666,6 +672,9 @@ def emit(openrac: Path, out: Path) -> None:
     lines.append("const u16 *const ee_rz_classes[19] = {")
     lines.append("    " + ", ".join(f"classes_{level:02d}" for level in range(LEVELS)))
     lines.append("};")
+    races = [lv.place.get(RACE_PROGRESS, 0) for _, lv in sorted(levels(openrac).items())]
+    lines.append("/* per level, the hoverboard race's progress (update_hero_hoverboard_race_progress); 0 for none */")
+    lines.append("const u32 ee_rz_race_progress[19] = { " + ", ".join(f"0x{a:06X}" for a in races) + " };")
     pools = [effect_pool_word(lv) for _, lv in sorted(levels(openrac).items())]
     lines.append("/* per level, the word holding the effect pool's start */")
     lines.append("const u32 ee_rz_effect_pool[19] = { " + ", ".join(f"0x{a:06X}" for a in pools) + " };")

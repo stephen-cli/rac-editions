@@ -97,6 +97,7 @@ typedef struct {                        /* update_rail_lift's (OpenRAC: RailLift
 
 /* tools/gen_randomizer.py: per level, the classes whose update gets the collected view, 0xFFFF last. */
 extern const u16 *const ee_rz_classes[LEVELS];
+extern const u32 ee_rz_race_progress[LEVELS];   /* gen_rz.c: update_hero_hoverboard_race_progress, 0 for none */
 
 /* For the PINE test scripts (docs/DEBUGGING.md): active; views applied; grants; the last check collected + 1. */
 volatile u32 ee_debug_rz_play[4];
@@ -790,6 +791,22 @@ s32 ee_rz_mission_update_c(s32 L)
     result = LVL(L, update_mission_list, CountFn)();
     view_restore(L);
     return result;
+}
+
+/* update_hero_hoverboard_race_progress in level L (Rilgar, Kalebo III): the hero's lap count and place. At the
+ * finish it tells the race's host of a win only while the prize's byte is 0, the Zoomerator's flag on Rilgar, the
+ * Hologuise's inventory byte on Kalebo III; with that item owned from another check a first place counted as a
+ * loss and the race's check stayed open. Under the view the byte is the race's check collected. */
+void ee_rz_race_progress_c(s32 L)
+{
+    VoidFn progress = (VoidFn)ee_rz_race_progress[L];
+    if (!active || view_on) {
+        progress();
+        return;
+    }
+    view_apply(L);
+    progress();
+    view_restore(L);
 }
 
 /* --- the level and the frame ----------------------------------------------------------------------------------- */

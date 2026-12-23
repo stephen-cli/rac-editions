@@ -59,6 +59,8 @@ KINDS = [
     # Mission_UpdateObjectives() takes no argument
     ("ee_rz_mission_update", "ee_rz_mission_update_c", ["j     {c}", "addiu $4, $0, {n}"]),
     ("ee_rz_map_icon", "ee_rz_map_icon_c", ["j     {c}", "addiu $6, $0, {n}"]),
+    # update_hero_hoverboard_race_progress() takes no argument
+    ("ee_rz_race_progress", "ee_rz_race_progress_c", ["j     {c}", "addiu $4, $0, {n}"]),
     # the moby update loop's jalr $3: the moby is in $4; the update function becomes the hook's second argument
     ("ee_rz_moby_update", "ee_rz_moby_update_c", ["addiu $6, $0, {n}", "j     {c}", "addu  $5, $3, $0"]),
     # the pause menu's name box draw: not a patched call but a widget's draw pointer, which src/goodies.c sets

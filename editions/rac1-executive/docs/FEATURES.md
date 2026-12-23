@@ -4674,6 +4674,18 @@ Randomizer's "You won a ...!" for the seed's item. A save whose race was
 won before this keeps the real Zoomerator and the race's check open: the
 next win collects it.
 
+**The race's finish** (2026-12-23). The host hears of a win from hero code,
+not from a moby update: the hero's race progress
+(update_hero_hoverboard_race_progress, func_L05_00254DE8, in Rilgar's and
+Kalebo III's programs) sends the host command 1 at the third lap only for
+first place while the prize's byte is 0, the Zoomerator's flag on Rilgar
+and the Hologuise's inventory byte on Kalebo III. With that item owned from
+another check a first place counted as a loss: no check, and the mission
+"Win the hoverboard race" stayed open. Its one call
+in each of the two programs now goes through ee_rz_race_progress
+(src/rz_hooks.s), which runs it under the view, where the byte is the
+race's check collected.
+
 **The RYNO salesman** (Rilgar, class 925) is a character, not a
 Gadgetron vendor entry: the check's kind is RZ_KIND_GADGET, so his lines
 read "Buy ??? for 150,000 bolts" until it is collected (vendor checks

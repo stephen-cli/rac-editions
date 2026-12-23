@@ -1779,6 +1779,83 @@ ee_rz_map_icon_17:
 ee_rz_map_icon_18:
     j     ee_rz_map_icon_c
     addiu $6, $0, 18
+.extern ee_rz_race_progress_c
+.globl ee_rz_race_progress_00
+ee_rz_race_progress_00:
+    j     ee_rz_race_progress_c
+    addiu $4, $0, 0
+.globl ee_rz_race_progress_01
+ee_rz_race_progress_01:
+    j     ee_rz_race_progress_c
+    addiu $4, $0, 1
+.globl ee_rz_race_progress_02
+ee_rz_race_progress_02:
+    j     ee_rz_race_progress_c
+    addiu $4, $0, 2
+.globl ee_rz_race_progress_03
+ee_rz_race_progress_03:
+    j     ee_rz_race_progress_c
+    addiu $4, $0, 3
+.globl ee_rz_race_progress_04
+ee_rz_race_progress_04:
+    j     ee_rz_race_progress_c
+    addiu $4, $0, 4
+.globl ee_rz_race_progress_05
+ee_rz_race_progress_05:
+    j     ee_rz_race_progress_c
+    addiu $4, $0, 5
+.globl ee_rz_race_progress_06
+ee_rz_race_progress_06:
+    j     ee_rz_race_progress_c
+    addiu $4, $0, 6
+.globl ee_rz_race_progress_07
+ee_rz_race_progress_07:
+    j     ee_rz_race_progress_c
+    addiu $4, $0, 7
+.globl ee_rz_race_progress_08
+ee_rz_race_progress_08:
+    j     ee_rz_race_progress_c
+    addiu $4, $0, 8
+.globl ee_rz_race_progress_09
+ee_rz_race_progress_09:
+    j     ee_rz_race_progress_c
+    addiu $4, $0, 9
+.globl ee_rz_race_progress_10
+ee_rz_race_progress_10:
+    j     ee_rz_race_progress_c
+    addiu $4, $0, 10
+.globl ee_rz_race_progress_11
+ee_rz_race_progress_11:
+    j     ee_rz_race_progress_c
+    addiu $4, $0, 11
+.globl ee_rz_race_progress_12
+ee_rz_race_progress_12:
+    j     ee_rz_race_progress_c
+    addiu $4, $0, 12
+.globl ee_rz_race_progress_13
+ee_rz_race_progress_13:
+    j     ee_rz_race_progress_c
+    addiu $4, $0, 13
+.globl ee_rz_race_progress_14
+ee_rz_race_progress_14:
+    j     ee_rz_race_progress_c
+    addiu $4, $0, 14
+.globl ee_rz_race_progress_15
+ee_rz_race_progress_15:
+    j     ee_rz_race_progress_c
+    addiu $4, $0, 15
+.globl ee_rz_race_progress_16
+ee_rz_race_progress_16:
+    j     ee_rz_race_progress_c
+    addiu $4, $0, 16
+.globl ee_rz_race_progress_17
+ee_rz_race_progress_17:
+    j     ee_rz_race_progress_c
+    addiu $4, $0, 17
+.globl ee_rz_race_progress_18
+ee_rz_race_progress_18:
+    j     ee_rz_race_progress_c
+    addiu $4, $0, 18
 .extern ee_rz_moby_update_c
 .globl ee_rz_moby_update_00
 ee_rz_moby_update_00:
