@@ -53,8 +53,8 @@ const Feature *feature_for_switch(const char *id)
     static const Feature FEATURES[] = {
         {"charge_boots", "Charge Boots", "Going Commando's equippable gadget, unlocked by a cheat in Challenge Mode."},
         {"strafing", "Strafing",
-         "Ratchet moves facing the camera while strafing, for easier aim with ranged weapons. Off by default: turn it "
-         "on in the game's settings."},
+         "Ratchet moves facing the camera while strafing, for easier aim with ranged weapons. It needs to be "
+         "enabled in the in-game settings."},
         {"quick_select_pages", "Quick Select pages", "Three Quick Select rings. Off keeps retail's single ring."},
     };
     for (size_t i = 0; id != NULL && i < sizeof FEATURES / sizeof FEATURES[0]; i++) {
