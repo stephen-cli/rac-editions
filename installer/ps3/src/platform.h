@@ -29,7 +29,8 @@ typedef struct {
     char payload[512];          /* the edition's payload, beside the app */
     char data[512];             /* the app's own data: the discs' hashes */
     char fonts[512];
-    char art[512];              /* the games' logos and discs, PNGs by disc key: rac1-logo.png, rac1-disc.png */
+    char art[512];              /* the games' logos and discs by disc key (rac1-logo.png, rac1-disc.png) and the editions'
+                                   covers by edition (rac1-executive-cover.png), PNGs */
     char certificates[512];     /* the root certificates for HTTPS (net.h), a PEM file */
     char packages[512];         /* where a downloaded update is saved: /dev_hdd0/packages */
 } Places;

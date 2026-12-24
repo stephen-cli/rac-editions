@@ -15,8 +15,9 @@ byte for byte, as the desktop builder's and `tools/install.py`'s.
   USB drive in FAT32 cannot.
 - **Its cover:** webMAN MOD shows an image with the picture of the same
   name beside it (`.JPG`, `.PNG`, `.jpg` or `.png`, looked for in that
-  order). The builder copies the first disc's cover to the new image's
-  name, keeping its extension, unless the new image has a cover already.
+  order). The builder puts the edition's cover
+  (`data/art/rac1-executive-cover.png`) beside the new image under its
+  name, unless the new image has a cover already.
 - **The screens:** the game (each a card with its logo; only Ratchet &
   Clank has an edition so far, the others show as coming later), the
   edition (a PS2 or a PS3 card, each with its disc; the PS3's Executive

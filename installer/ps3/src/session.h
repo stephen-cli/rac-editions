@@ -95,7 +95,7 @@ typedef struct {
     int row_count;
     char last_log[300];
     char sha256[65];
-    bool cover_copied;          /* the first disc's cover was copied beside the new image */
+    bool cover_added;           /* the edition's cover was put beside the new image */
     char failure[300];
     bool cancel_sent;
 } Session;

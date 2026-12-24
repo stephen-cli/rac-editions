@@ -254,21 +254,19 @@ static bool copy_file(const char *from, const char *to)
     return good;
 }
 
-/* Gives the new image the cover of the edition's first disc, so webMAN MOD shows it with the same picture: the
-   cover's extension is kept. A cover the new image already has is left as it is. */
-static void copy_cover(Session *session)
+/* Gives the new image the edition's cover, the art folder's EDITION-cover.png, so webMAN MOD shows it with that
+   picture. A cover the new image already has is left as it is. */
+static void add_cover(Session *session)
 {
-    session->cover_copied = false;
-    int image = session->discs[0].image;
-    char cover[sizeof session->output + 8], existing[sizeof session->output + 8];
-    if (image < 0 || !find_cover(session->images[image].path, cover, sizeof cover) ||
-        find_cover(session->output, existing, sizeof existing)) {
+    session->cover_added = false;
+    char cover[sizeof session->places.art + sizeof session->edition_id + 16], beside[sizeof session->output + 8];
+    if (find_cover(session->output, beside, sizeof beside)) {
         return;
     }
-    snprintf(existing, sizeof existing, "%.*s%s", (int)(strlen(session->output) - 4), session->output,
-             cover + strlen(cover) - 4);
-    session->cover_copied = copy_file(cover, existing);
-    printf("session: cover %s -> %s: %s\n", cover, existing, session->cover_copied ? "copied" : "not copied");
+    snprintf(cover, sizeof cover, "%s/%s-cover.png", session->places.art, session->edition_id);
+    snprintf(beside, sizeof beside, "%.*s.png", (int)(strlen(session->output) - 4), session->output);
+    session->cover_added = copy_file(cover, beside);
+    printf("session: cover %s -> %s: %s\n", cover, beside, session->cover_added ? "added" : "not added");
 }
 
 static void take_build_answer(Session *session, const Json *event, bool failed)
@@ -277,7 +275,7 @@ static void take_build_answer(Session *session, const Json *event, bool failed)
     if (!failed) {
         session->build = BUILD_DONE;
         copy(session->sha256, sizeof session->sha256, json_get_string(json_get(event, "value"), "sha256"));
-        copy_cover(session);
+        add_cover(session);
         return;
     }
     const char *code = json_get_string(event, "code");

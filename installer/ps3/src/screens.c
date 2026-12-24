@@ -562,7 +562,7 @@ static void done_screen(Screens *screens, Session *session, unsigned pressed)
     ui_text(FONT_BODY_BOLD, MARGIN, 180, COLOUR_INK, session->output);
     char hash[128];
     snprintf(hash, sizeof hash, "SHA-256 %s%s", session->sha256,
-             session->cover_copied ? "  ·  the first disc's cover was copied beside it" : "");
+             session->cover_added ? "  ·  the edition's cover was put beside it" : "");
     ui_text(FONT_SMALL, MARGIN, 214, COLOUR_INK_FAINT, hash);
 
     /* the game's name in the PS2 games list: the new image's file name */
