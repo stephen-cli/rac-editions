@@ -3962,6 +3962,23 @@ meeting skipped early) arrived, went back to its far end and drove over a
 second time (the owner's report, 2026-11-13; reproduced in PCSX2), and a
 parked one vanished during the purchase and came again from the far end.
 
+**The Grindboots scientist's west door.** Blarg Station's scientist
+(fred_update, func_L06_003024C8, class 1105) is linked to two
+door rings (moby_rotation_group_update, class 1021): the grind rail's
+(pvars + 0x160) and the west door to the shuttle's stop beside him
+(+ 0x164). Turned down, he opens the west door, and with Ratchet in his
+room the shuttle comes to that stop for the ride back to the docking bay
+("Return to docking bay"). His purchase shuts and locks the west door
+(set_moby_and_links_to_states_8_and_9: closing, then shut with command 1,
+which its own trigger does not open) and opens the rail's; he waits in his
+state 5 until Ratchet grinds, then opens the west door and goes. With his
+check giving something else and the Grindboots not owned, the room had no
+way out (reproduced in PCSX2: rail door open, west door shut and locked,
+the scientist in state 5). So after his update, while he is in his states
+3-5 and the Grindboots are not owned, the west door, once shut, opens as
+his refusal opens it (set_moby_and_links_to_states_4_and_5,
+func_L06_002F6790).
+
 **The vendor's item display.** The cursor on an entry shows the item's
 model: Vendor_InitItemDisplay loads the item record's class through
 LoadMobyClassResources, which looks the class up in the level's gadget

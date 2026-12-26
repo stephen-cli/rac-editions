@@ -95,6 +95,32 @@ typedef struct {                        /* update_rail_lift's (OpenRAC: RailLift
 #define ORXON           10
 #define BLARG           6
 
+/* The Grindboots scientist on Blarg Station and his west door (open_scientist_door). */
+#define SCIENTIST_CLASS     1105        /* fred's update: the scrawny scientist, who sells the Grindboots */
+#define SCIENTIST_PURCHASED 3           /* his states from the purchase on: 3-5, until Ratchet grinds */
+#define SCIENTIST_WAITING   5
+#define DOOR_CLOSED         2           /* moby_rotation_group_update's: shut */
+#define DOOR_OPENING        4           /*   opening (then 6, open) */
+#define PETAL_OPENING       5           /*   its petals' opening */
+#define DOOR_PETALS         7
+#define GRINDBOOTS_ID       0x1D
+
+typedef struct {                        /* fred_update's variables (Moby.pvars) */
+    u8 pad000[0x164];
+    s32 west_door;                      /* 0x164: the door ring to the shuttle's stop beside him */
+} ScientistVars;
+
+typedef struct {                        /* moby_rotation_group_update's (OpenRAC: HangarDoorVars) */
+    u8 pad00[0x14];
+    f32 angle_goal;                     /* 0x14 */
+    f32 angle;                          /* 0x18 */
+    u8 pad1C[0x8];
+    Moby *petals[DOOR_PETALS];          /* 0x24 */
+} DoorRingVars;
+
+DECLARE_LVL(Moby_PlaySound);            /* Moby_PlaySound(sound, flags, moby) */
+typedef void (*MobySoundFn)(s32, s32, u32);
+
 /* tools/gen_randomizer.py: per level, the classes whose update gets the collected view, 0xFFFF last. */
 extern const u16 *const ee_rz_classes[LEVELS];
 extern const u32 ee_rz_race_progress[LEVELS];   /* gen_rz.c: update_hero_hoverboard_race_progress, 0 for none */
@@ -861,7 +887,7 @@ static RailLiftVars *helga_lift(s32 lift_index, s32 L)
     return (u16)lift->oclass == LIFT_CLASS ? (RailLiftVars *)lift->pvars : 0;
 }
 
-/* Helga's purchase is the one place a check strands the player: her platform is left by the Swingshot she sells.
+/* Helga's purchase is one of two places a check strands the player: her platform is left by the Swingshot she sells.
  * Her talk starts the taxi, which drives to her during the first meeting, but her offer's scene and the purchase
  * clear its started flag for the Swingshot's exit (the taxi then waits for its trigger volume). A taxi cleared
  * while parked hides; one cleared on its way arrives, and with the autostart, goes back to its far end and drives
@@ -877,6 +903,36 @@ static void keep_helga_lift(RailLiftVars *lift, s32 was_started)
         lift->started = 1;
     } else if (granted == rz_check_for_vanilla(RZ_SWINGSHOT)) {
         lift->autostart = 1;
+    }
+}
+
+/* The other is the Grindboots scientist's room on Blarg Station. His purchase shuts and locks its west door (to the
+ * shuttle's stop beside him) and opens the grind rail's; he opens the west door again, and goes, once Ratchet
+ * grinds. Turned down, he opens it at once, and in his room the shuttle comes to that stop for the ride back to
+ * the docking bay. So while the Grindboots are not owned after his purchase, the west door opens as he would
+ * when turned down, once it has shut: set_moby_and_links_to_states_4_and_5 (func_L06_002F6790), Blarg
+ * Station's own, which LVL() cannot reach, so its steps are here. */
+static void open_scientist_door(Moby *scientist, s32 L)
+{
+    Moby *door;
+    DoorRingVars *ring;
+    s32 i;
+    if (L != BLARG || (u16)scientist->oclass != SCIENTIST_CLASS || item_available[GRINDBOOTS_ID]
+        || (s8)scientist->state < SCIENTIST_PURCHASED || (s8)scientist->state > SCIENTIST_WAITING) {
+        return;
+    }
+    door = MOBY_TABLE(L) + ((ScientistVars *)scientist->pvars)->west_door;
+    door->command = 1;
+    if ((s8)door->state != DOOR_CLOSED) {
+        return;
+    }
+    LVL(L, Moby_PlaySound, MobySoundFn)(0, 0, (u32)door);
+    door->state = DOOR_OPENING;
+    ring = (DoorRingVars *)door->pvars;
+    ring->angle_goal = 0.0f;
+    ring->angle = 0.0f;
+    for (i = 0; i < DOOR_PETALS; i++) {
+        ring->petals[i]->state = PETAL_OPENING;
     }
 }
 
@@ -925,6 +981,7 @@ void ee_rz_moby_update_c(Moby *moby, UpdateFn update, s32 L)
     }
     rz_world_after(moby, L);
     keep_helga_lift(lift, lift_started);
+    open_scientist_door(moby, L);
     granted = -1;
 }
 
